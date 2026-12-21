@@ -1,0 +1,120 @@
+import { formatInr, formatPct } from "../format";
+import type { Action, Report } from "../schema";
+
+export type TemplatePlanItem = {
+  actionId: string;
+  title: string;
+  why: string;
+  steps: string[];
+  timeframe: string;
+};
+
+export type TemplatePlan = { plan: TemplatePlanItem[]; summary: string };
+
+export function templatePlan(actions: Action[], report: Report): TemplatePlan {
+  const plan = actions.map((action) => {
+    const account = report.accounts.find((item) => item.id === action.accountId);
+    const label = account?.type === "CREDIT_CARD" ? `${account.lender} card` : account?.lender ?? "this account";
+
+    switch (action.type) {
+      case "CLEAR_OVERDUE": {
+        const due = Number(action.params.overdueAmount ?? account?.overdueAmount ?? 0);
+        return {
+          actionId: action.id,
+          title: `Address the overdue amount on ${label}`,
+          why: `The report shows ${formatInr(due)} overdue on this account.`,
+          steps: ["Check the amount and due date with the lender.", `Pay or arrange the ${formatInr(due)} overdue amount if it is correct.`, "Keep the receipt or payment confirmation."],
+          timeframe: "As soon as practical",
+        };
+      }
+      case "AUTOPAY":
+        return {
+          actionId: action.id,
+          title: "Set up reminders or automatic payments",
+          why: action.params.maintenance === "true"
+            ? "A regular payment reminder can help you keep your history on track."
+            : "A recent late payment appears in the report, so making future due dates easier to track may help.",
+          steps: ["Check the next due date for each active account.", "Set a reminder or enable automatic payment with your lender.", "Keep enough funds available before the due date."],
+          timeframe: "Before the next due date",
+        };
+      case "PAYDOWN": {
+        const pay = Number(action.params.payNeeded ?? action.params.totalNeeded ?? 0);
+        const usePct = Number(action.params.newUtilisation ?? action.params.targetUtilisationPct ?? 0);
+        const target = typeof action.params.targetUtilisationPct === "number"
+          ? `${formatPct(action.params.targetUtilisationPct, 0)} or less`
+          : "a lower share of the combined card limits";
+        return {
+          actionId: action.id,
+          title: action.accountId ? `Bring ${label} below 30% use` : "Bring card use below 30% overall",
+          why: action.accountId
+            ? `This card is using ${formatPct(Number(action.params.currentUtilisation ?? 0))} of its limit. Paying down the balance can lower that share.`
+            : "The combined card balances use a large share of the available limits.",
+          steps: [
+            `Plan a payment of about ${formatInr(pay)} toward ${label}.`,
+            `Aim for ${target}${usePct ? `; the estimated new use is ${formatPct(usePct)}` : ""}.`,
+            "Keep the card open if it has no fee or other downside, and avoid adding new balances while paying it down.",
+          ],
+          timeframe: typeof action.params.monthsNeeded === "number"
+            ? `Across ${action.params.monthsNeeded} months, within your monthly surplus`
+            : "When your budget allows",
+        };
+      }
+      case "KEEP_OPEN":
+        return {
+          actionId: action.id,
+          title: `Keep ${label} open if it has no downside`,
+          why: "An older active account can contribute to the age of your credit history.",
+          steps: ["Check whether the account has a fee or other cost.", "If it is useful and affordable, keep it open.", "Continue paying it on time."],
+          timeframe: "Ongoing",
+        };
+      case "PAUSE_ENQUIRIES":
+        return {
+          actionId: action.id,
+          title: "Pause new credit applications for now",
+          why: `The report shows ${Number(action.params.enquiryCount ?? 0)} recent credit checks.`,
+          steps: ["Avoid applications you do not need.", "Compare options before authorising a lender credit check.", "Revisit borrowing plans after recent enquiries have had time to age."],
+          timeframe: "For the next few months",
+        };
+      case "DISPUTE":
+        return {
+          actionId: action.id,
+          title: `Prepare a report correction request for ${label}`,
+          why: "You marked a possible reporting error as something you do not recognise.",
+          steps: ["Gather the account details and documents that support your correction.", "Review the draft carefully and replace any placeholders.", "Send it to the bureau or lender only after checking the facts."],
+          timeframe: "After reviewing your evidence",
+        };
+      case "DIVERSIFY_MIX":
+        return {
+          actionId: action.id,
+          title: "Review your credit mix without borrowing just for a score",
+          why: "The active report shows a limited mix of account types.",
+          steps: ["Focus first on paying current accounts on time.", "Do not take a loan solely to change your credit mix.", "Review your report again when your needs or accounts change."],
+          timeframe: "When you next review your report",
+        };
+      case "CLEAR_EMI": {
+        const emiAmount = Number(action.params.emiAmount ?? 0);
+        return {
+          actionId: action.id,
+          title: `Review whether you can clear ${label}`,
+          why: `This account has a monthly EMI of ${formatInr(emiAmount)}. Clearing it could increase estimated EMI capacity.`,
+          steps: ["Check the lender's current foreclosure amount and any fees.", "Compare the cost with your monthly budget.", "Only proceed if it fits your financial situation."],
+          timeframe: "Before making an extra repayment",
+        };
+      }
+      case "REPRICE_REQUEST":
+        return {
+          actionId: action.id,
+          title: "Ask your lender to review your home loan rate",
+          why: "Your current rate is above the illustrative band linked to this score.",
+          steps: ["Review the loan and score details shown in the reprice card.", "Draft a short request for a rate review.", "The lender decides whether to change the rate."],
+          timeframe: "When you are ready to contact the lender",
+        };
+    }
+  });
+  return {
+    plan,
+    summary: plan.length === 0
+      ? "No priority actions were identified from the information provided."
+      : `Here are ${plan.length} prioritised steps based on the report and details provided. All score and loan impacts are estimates.`,
+  };
+}
