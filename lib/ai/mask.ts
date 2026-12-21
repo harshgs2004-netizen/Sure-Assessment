@@ -13,7 +13,9 @@ function replaceSecrets(text: string, secrets: string[], unmaskMap: Record<strin
   result = result
     .replace(/\b[A-Z]{5}\d{4}[A-Z]\b/gi, "[PAN]")
     .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[EMAIL]")
-    .replace(/\b(?:\+?91[-\s]?)?[6-9]\d{9}\b/g, "[PHONE]");
+    .replace(/\b(?:\+?91[-\s]?)?[6-9]\d{9}\b/g, "[PHONE]")
+    .replace(/\b\d{9,19}\b/g, "[ACCOUNT OR ID NUMBER]")
+    .replace(/\b\d{1,5}\s+(?:[A-Za-z0-9.'-]+\s+){0,5}(?:street|st\.?|road|rd\.?|avenue|ave\.?|lane|ln\.?|colony|nagar|layout)\b[^,;\n]*/gi, "[ADDRESS]");
   return result;
 }
 

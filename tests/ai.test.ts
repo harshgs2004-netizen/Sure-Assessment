@@ -69,6 +69,13 @@ describe("Gemini safety wrappers", () => {
     expect(unmaskFromServer("Hello [REDACTED_1]", result.unmaskMap)).toContain("Sample Borrower");
   });
 
+  it("masks long account or ID numbers and street addresses in free text", () => {
+    const result = maskForAI({ notes: "Use reference 123456789012 and send it to 25 Sample Road, Pune." });
+    const masked = JSON.stringify(result.value);
+    expect(masked).not.toMatch(/123456789012|25 Sample Road/i);
+    expect(masked).toContain("[ADDRESS]");
+  });
+
   it("makes a stable cache key that includes mode and prompt version", () => {
     const key = makeCacheHash({ mode: "plan", findings: { a: 1 }, finance: { b: 2 }, promptVersion: "v1" });
     expect(key).toMatch(/^[a-f0-9]{64}$/);

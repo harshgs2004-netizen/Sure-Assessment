@@ -41,3 +41,11 @@ button, input, select, textarea { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
 }
+
+@media print {
+  body * { visibility: hidden !important; }
+  #draft-print-content, #draft-print-content * { visibility: visible !important; }
+  #draft-print-content { position: absolute; inset: 0 auto auto 0; width: 100%; padding: 24px; }
+  #draft-print-content textarea { border: 0; resize: none; min-height: 85vh; }
+  .no-print { display: none !important; }
+}

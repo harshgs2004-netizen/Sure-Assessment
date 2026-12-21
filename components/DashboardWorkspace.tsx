@@ -17,11 +17,14 @@ import { ScoreSnapshot } from "./ScoreSnapshot";
 import { SectionNav } from "./SectionNav";
 import { Simulator } from "./Simulator";
 import { SiteFooter, SiteHeader } from "./SiteChrome";
+import { DisputeModal, RepriceModal } from "./DraftModals";
 
 export function DashboardWorkspace({ analysis }: { analysis: ReportAnalysis }) {
   const [responses, setResponses] = useState<Record<string, Finding["userResponse"]>>({});
   const [aiPlan, setAiPlan] = useState<PlanResponse>();
   const [aiIssues, setAiIssues] = useState<SuspectedIssues>();
+  const [disputeFinding, setDisputeFinding] = useState<Finding>();
+  const [repriceOpen, setRepriceOpen] = useState(false);
   const [statuses, setStatuses] = useState<Record<string, Action["status"]>>(
     Object.fromEntries(analysis.actions.map((action) => [action.id, action.status])),
   );
@@ -81,9 +84,18 @@ export function DashboardWorkspace({ analysis }: { analysis: ReportAnalysis }) {
     setStatuses((current) => ({ ...current, [id]: status }));
   }
 
-  function respond(findingId: string, response: Finding["userResponse"]) {
+  async function respond(findingId: string, response: Finding["userResponse"]) {
     if (!response) return;
     setResponses((current) => ({ ...current, [findingId]: response }));
+    try {
+      await fetch(`/api/findings/${encodeURIComponent(findingId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reportId: analysis.report._id.replace(/^persona-/, ""), userResponse: response }),
+      });
+    } catch {
+      // The current selection stays visible; the dispute route still checks the saved response.
+    }
   }
 
   return (
@@ -100,14 +112,16 @@ export function DashboardWorkspace({ analysis }: { analysis: ReportAnalysis }) {
             <div><ScoreSnapshot analysis={{ ...analysis, actions }} /><FactorStrip factors={analysis.factors} /></div>
             <ActionPlan analysis={analysis} actions={actions} onStatusChange={updateStatus} wording={aiPlan} />
             <LoanValueCard finance={analysis.finance} report={analysis.report} />
-            <FindingsList findings={analysis.findings} responses={responses} onResponse={respond} suspectedIssues={aiIssues?.suspected_issues} />
+            <FindingsList findings={analysis.findings} responses={responses} onResponse={(id, response) => { void respond(id, response); }} onStartDispute={setDisputeFinding} suspectedIssues={aiIssues?.suspected_issues} />
             <Simulator report={analysis.report} />
             <FoirCard finance={analysis.finance} report={analysis.report} />
-            <RepriceCard finance={analysis.finance} report={analysis.report} relevant={showReprice} />
+            <RepriceCard finance={analysis.finance} report={analysis.report} relevant={showReprice} onDraft={() => setRepriceOpen(true)} />
             <ProgressSummary actions={actions} findings={analysis.findings} responses={responses} />
           </div>
         </div>
       </main>
+      {disputeFinding ? <DisputeModal report={analysis.report} finding={disputeFinding} reportId={analysis.report._id.replace(/^persona-/, "")} onClose={() => setDisputeFinding(undefined)} onMarkedSent={(id) => updateStatus(id, "done")} /> : null}
+      {repriceOpen ? <RepriceModal report={analysis.report} reportId={analysis.report._id.replace(/^persona-/, "")} onClose={() => setRepriceOpen(false)} /> : null}
       <SiteFooter />
     </div>
   );

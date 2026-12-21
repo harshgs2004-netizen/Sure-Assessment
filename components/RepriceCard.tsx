@@ -4,7 +4,7 @@ import { formatInr, formatPct } from "@/lib/format";
 import { MessageSquareText } from "lucide-react";
 import { EstimateLabel } from "./SiteChrome";
 
-export function RepriceCard({ finance, report, relevant }: { finance: FinanceSummary; report: Report; relevant: boolean }) {
+export function RepriceCard({ finance, report, relevant, onDraft }: { finance: FinanceSummary; report: Report; relevant: boolean; onDraft?: () => void }) {
   const opportunity = finance.reprice;
   const loan = report.profile.homeLoan;
   if (!relevant || !opportunity || loan?.currentRatePct === undefined) return null;
@@ -26,6 +26,7 @@ export function RepriceCard({ finance, report, relevant }: { finance: FinanceSum
         <div className="rounded-control bg-white/80 p-4"><p className="text-xs text-ink-600">Estimated remaining interest difference</p><p className="mt-1 text-xl font-semibold tabular-nums text-ink-950">{formatInr(Math.max(0, opportunity.interestDiff))}</p></div>
       </div>
       <p className="mt-4 text-sm text-ink-800">Your lender decides whether to change the rate. This is not a promise.</p>
+      <button type="button" onClick={onDraft} className="mt-4 min-h-11 rounded-control bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-strong">Draft a message to my lender</button>
     </section>
   );
 }

@@ -23,11 +23,12 @@ const statusClass: Record<Finding["severity"], string> = {
   info: "bg-surface-soft text-ink-600",
 };
 
-export function FindingsList({ findings, responses, onResponse, suspectedIssues = [] }: {
+export function FindingsList({ findings, responses, onResponse, suspectedIssues = [], onStartDispute }: {
   findings: Finding[];
   responses: Record<string, Finding["userResponse"]>;
   onResponse: (findingId: string, response: Finding["userResponse"]) => void;
   suspectedIssues?: SuspectedIssues["suspected_issues"];
+  onStartDispute?: (finding: Finding) => void;
 }) {
   const possible = findings.filter((finding) => finding.confidence === "possible");
   const certain = findings.filter((finding) => finding.confidence === "certain");
@@ -40,7 +41,7 @@ export function FindingsList({ findings, responses, onResponse, suspectedIssues 
       {possible.length ? (
         <div className="space-y-3">
           <h3 className="text-sm font-semibold text-ink-950">Please confirm</h3>
-          {possible.map((finding) => <FindingCard key={finding.id} finding={finding} aiIssue={suspectedIssues.find((issue) => issue.findingId === finding.id)} response={responses[finding.id] ?? finding.userResponse} onResponse={onResponse} />)}
+          {possible.map((finding) => <FindingCard key={finding.id} finding={finding} aiIssue={suspectedIssues.find((issue) => issue.findingId === finding.id)} response={responses[finding.id] ?? finding.userResponse} onResponse={onResponse} onStartDispute={onStartDispute} />)}
         </div>
       ) : null}
       {certain.length ? (
@@ -67,11 +68,12 @@ function evidenceLine(evidence: Finding["evidence"]): string {
   return Object.entries(evidence).map(([key, value]) => `${key}: ${String(value)}`).join(" · ");
 }
 
-function FindingCard({ finding, aiIssue, response, onResponse }: {
+function FindingCard({ finding, aiIssue, response, onResponse, onStartDispute }: {
   finding: Finding;
   aiIssue?: SuspectedIssues["suspected_issues"][number];
   response?: Finding["userResponse"];
   onResponse: (findingId: string, response: Finding["userResponse"]) => void;
+  onStartDispute?: (finding: Finding) => void;
 }) {
   const [whyOpen, setWhyOpen] = useState(false);
   const isPossible = finding.confidence === "possible";
@@ -97,6 +99,7 @@ function FindingCard({ finding, aiIssue, response, onResponse }: {
                 <ResponseButton label="I am not sure" selected={response === "unsure"} onClick={() => onResponse(finding.id, "unsure")} />
               </div>
               {response === "not_recognised" ? <p className="mt-3 text-sm text-attention">You marked this as incorrect. Check with the lender or bureau before preparing a dispute.</p> : null}
+              {response === "not_recognised" && onStartDispute ? <button type="button" onClick={() => onStartDispute(finding)} className="mt-2 min-h-10 rounded-control bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-strong">Start dispute draft</button> : null}
               {response === "recognised" ? <p className="mt-3 text-sm text-ink-600">Marked as recognised. No dispute action is needed for this item.</p> : null}
             </div>
           ) : null}

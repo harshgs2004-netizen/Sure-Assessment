@@ -17,3 +17,7 @@
 - Keep Google's fixed credit knowledge reference at the start of every Gemini prompt. Gemini 2.5 handles implicit prompt-prefix caching automatically; the short reference is below the explicit cache size floor, so a separate provider cache object would add setup without caching this content. Generated plan and issue output still use the app's SHA-256 MongoDB cache.
 - Stream a deterministic plan immediately, followed by a complete validated Gemini plan if available. The model response is buffered and validated server-side before any model-authored wording is sent to the browser.
 - Use `gemini-3.5-flash-lite` as the fast and strong default after live validation: the supplied key returned 404 for `gemini-2.5-flash` and generated text successfully with `gemini-3.5-flash-lite`.
+
+## Phase 7
+
+- A dispute's sent date and completed action are tracked in the current dashboard session. Cross-reload persistence is left to Phase 9, which owns action status and derived-record persistence.
