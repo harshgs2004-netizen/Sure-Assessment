@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ink-950: #121212;
+  --ink-800: #2a2a2a;
+  --ink-600: #606060;
+  --ink-500: #6b6b6b;
+  --ink-400: #909090;
+  --surface: #ffffff;
+  --surface-soft: #f7f7f5;
+  --surface-warm: #f4f1eb;
+  --line: #e4e4e4;
+  --control-border: #8a8a8a;
+  --brand-blue: #0a66c2;
+  --brand-blue-dark: #084d91;
+  --brand-blue-soft: #eaf3fc;
+  --positive: #147a52;
+  --positive-soft: #e9f6ef;
+  --attention: #8a5200;
+  --attention-soft: #fff4df;
+  --danger: #b42318;
+  --danger-soft: #fff0ee;
+  --focus: #0a66c2;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--ink-950);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+}
+button, input, select, textarea { font: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+}
