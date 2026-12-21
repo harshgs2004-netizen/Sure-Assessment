@@ -1,0 +1,27 @@
+import { z } from "zod";
+import { analyseReport } from "../../../lib/analyse";
+import { getPersona } from "../../../lib/personas";
+
+const RequestSchema = z.object({
+  reportId: z.string().min(1),
+  monthlySurplus: z.number().positive().optional(),
+  findingResponses: z.record(z.string(), z.enum(["recognised", "not_recognised", "unsure"])).optional(),
+});
+
+export async function POST(request: Request) {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: { code: "INVALID_JSON", message: "Send a JSON request body." } }, { status: 400 });
+  }
+  const parsed = RequestSchema.safeParse(body);
+  if (!parsed.success) {
+    return Response.json({ error: { code: "INVALID_REQUEST", message: "A valid reportId is required." } }, { status: 400 });
+  }
+  const report = getPersona(parsed.data.reportId);
+  if (!report) {
+    return Response.json({ error: { code: "REPORT_NOT_FOUND", message: "We could not find this report." } }, { status: 404 });
+  }
+  return Response.json(analyseReport(report, parsed.data.monthlySurplus, parsed.data.findingResponses));
+}
