@@ -29,6 +29,9 @@ function sortedFindings(findings: Finding[]): Finding[] {
 }
 
 function paymentFactor(accounts: Account[], reportDate: string): FactorAssessment {
+  if (!accounts.some((account) => account.paymentHistory.length > 0)) {
+    return { factor: "PAYMENT_HISTORY", status: "needs_work", summary: "Monthly payment history was not readable in this report. Review the original report before relying on this factor." };
+  }
   const recentLate = hasRecentLatePayment(accounts, reportDate);
   const olderLate = hasOlderLatePayment(accounts, reportDate);
   if (recentLate || hasNegativeStatus(accounts)) {

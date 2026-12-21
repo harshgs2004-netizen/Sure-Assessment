@@ -53,7 +53,7 @@ describe("report text mapper", () => {
       accountNumberMasked: "XXXX9012",
     });
     expect(result.report.enquiries).toHaveLength(1);
-    expect(result.parseWarnings).toHaveLength(0);
+    expect(result.parseWarnings).toEqual(["Account 1: payment history was not mapped. Review late-payment details manually."]);
   });
 
   it("maps a CIBIL visual-order PDF where labels and values are on separate lines", () => {
@@ -61,6 +61,7 @@ describe("report text mapper", () => {
       "CIBIL Score Report", "724", "Your CIBIL Score is 724 as of Date: 15/05/2026", "PERSONAL DETAILS", "Name", "Sample Person",
       "ALL ACCOUNTS", "OPEN ACCOUNTS", "Member Name", "Sample Bank", "Account Type", "Credit Card", "Account Number", "123456789012",
       "Credit Limit", "₹ 100,000", "Current Balance", "₹ 18,000", "Amount Overdue", "₹ 0", "Date Opened / Disbursed", "10/01/2020",
+      "PAYMENT STATUS", "Payment History", "Dec 2025 STD", "Jan 2026 030", "STD: Standard",
       "CLOSED ACCOUNTS", "Member Name", "Old Bank", "Account Type", "Personal Loan", "Account Number", "PL1234567890",
       "High Credit", "₹ 200,000", "Current Balance", "₹ 0", "Amount Overdue", "₹ 0", "Date Opened / Disbursed", "10/01/2020",
       "Date Closed", "10/01/2024", "ENQUIRY DETAILS", "Member Name", "Sample Bank", "Date of Enquiry", "10/04/2026",
@@ -71,6 +72,7 @@ describe("report text mapper", () => {
     expect(result.report.profile.name).toBe("Sample Person");
     expect(result.report.accounts).toHaveLength(2);
     expect(result.report.accounts[0]).toMatchObject({ lender: "Sample Bank", type: "CREDIT_CARD", currentBalance: 18000, creditLimit: 100000, accountNumberMasked: "XXXX9012" });
+    expect(result.report.accounts[0].paymentHistory).toEqual([{ month: "2025-12", dpd: 0 }, { month: "2026-01", dpd: 30 }]);
     expect(result.report.accounts[1]).toMatchObject({ lender: "Old Bank", type: "PERSONAL_LOAN", status: "CLOSED", closedOn: "2024-01-10" });
     expect(result.report.enquiries).toEqual([{ date: "2026-04-10", lender: "Sample Bank", purpose: "Credit Card" }]);
     expect(result.parseWarnings).not.toContain("Credit score was not identified.");

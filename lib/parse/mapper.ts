@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { ReportSchema, type Account, type Report } from "../schema";
 
 type Bureau = Report["bureau"];
-export const REPORT_MAPPER_VERSION = 2;
+export const REPORT_MAPPER_VERSION = 3;
 
 export type MappedReport = { report: Report; parseWarnings: string[] };
 
@@ -75,6 +75,18 @@ function accountReference(raw?: string, index = 1): string {
   return `XXXX${clean.slice(-4)}`;
 }
 
+const monthNumbers: Record<string, string> = { jan: "01", feb: "02", mar: "03", apr: "04", may: "05", jun: "06", jul: "07", aug: "08", sep: "09", oct: "10", nov: "11", dec: "12" };
+
+function parsePaymentHistory(block: string): Account["paymentHistory"] {
+  const rows = new Map<string, number>();
+  const pattern = /^\s*(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(20\d{2})\s+(STD|\d{1,3})\s*$/gim;
+  for (const match of block.matchAll(pattern)) {
+    const month = `${match[2]}-${monthNumbers[match[1].toLowerCase()]}`;
+    rows.set(month, match[3].toUpperCase() === "STD" ? 0 : Number(match[3]));
+  }
+  return [...rows].map(([month, dpd]) => ({ month, dpd })).sort((left, right) => left.month.localeCompare(right.month));
+}
+
 function joinDetachedLabels(text: string): string {
   const labels = [
     "Name", "Consumer Name", "Customer Name", "Account Type", "Facility Type", "Member Name", "Account Number", "Ownership",
@@ -137,6 +149,8 @@ function parseAccounts(text: string, reportDate: string, warnings: string[]): Ac
     const status: Account["status"] = rawStatus.includes("written off") ? "WRITTEN_OFF" : rawStatus.includes("settled") ? "SETTLED" : rawStatus.includes("closed") || closed ? "CLOSED" : rawStatus.includes("suspend") ? "SUSPENDED" : "ACTIVE";
     const rawAccountRef = firstMatch(block, [/(?:account\s*(?:number|no\.?|#)|member\s+account\s+number)\s*[:\-]?\s*([A-Za-z0-9X*\-]+)/i]);
     if (!rawAccountRef) warnings.push(`Account ${index + 1}: account reference is unavailable and stays masked.`);
+    const paymentHistory = parsePaymentHistory(block);
+    if (paymentHistory.length === 0) warnings.push(`Account ${index + 1}: payment history was not mapped. Review late-payment details manually.`);
     return {
       id: `uploaded-account-${String.fromCharCode(65 + index % 26)}-${index + 1}`,
       lender,
@@ -148,7 +162,7 @@ function parseAccounts(text: string, reportDate: string, warnings: string[]): Ac
       currentBalance: currentBalance ?? 0,
       overdueAmount: overdueAmount ?? 0,
       status,
-      paymentHistory: [],
+      paymentHistory,
       accountNumberMasked: accountReference(rawAccountRef, index + 1),
     };
   });

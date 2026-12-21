@@ -27,6 +27,13 @@ function enquiry(date: string, index: number): Enquiry {
 }
 
 describe("rule thresholds", () => {
+  it("does not call missing payment history clean", () => {
+    const report = { ...personas.meera, accounts: personas.meera.accounts.map((account) => ({ ...account, paymentHistory: [] })) };
+    const factor = runRules(report).factors.find((item) => item.factor === "PAYMENT_HISTORY");
+    expect(factor?.status).toBe("needs_work");
+    expect(factor?.summary).toContain("was not readable");
+  });
+
   it("flags combined and individual utilisation at the documented bands", () => {
     expect(utilisationFindings([card(30)])).toHaveLength(0);
     expect(utilisationFindings([card(31)])[0].severity).toBe("medium");
