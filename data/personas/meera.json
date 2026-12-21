@@ -1,0 +1,41 @@
+{
+  "_id": "persona-meera",
+  "userId": "demo",
+  "source": "persona",
+  "bureau": "CIBIL",
+  "reportDate": "2026-12-21",
+  "score": 790,
+  "profile": {
+    "name": "Meera (sample)",
+    "monthlyNetIncome": 120000,
+    "homeLoan": { "kind": "existing", "amount": 4000000, "tenureMonths": 216, "currentRatePct": 8.9, "lender": "Northstar Bank" }
+  },
+  "accounts": [
+    {
+      "id": "meera-card-a", "lender": "Union Crest Bank", "type": "CREDIT_CARD", "secured": false,
+      "openedOn": "2020-05-12", "creditLimit": 200000, "currentBalance": 24000, "overdueAmount": 0,
+      "status": "ACTIVE", "accountNumberMasked": "CARD-XXXX-6220",
+      "paymentHistory": [
+        { "month": "2025-12", "dpd": 0 }, { "month": "2026-01", "dpd": 0 }, { "month": "2026-02", "dpd": 0 },
+        { "month": "2026-03", "dpd": 0 }, { "month": "2026-04", "dpd": 0 }, { "month": "2026-05", "dpd": 0 },
+        { "month": "2026-06", "dpd": 0 }, { "month": "2026-07", "dpd": 0 }, { "month": "2026-08", "dpd": 0 },
+        { "month": "2026-09", "dpd": 0 }, { "month": "2026-10", "dpd": 0 }, { "month": "2026-11", "dpd": 0 }
+      ]
+    },
+    {
+      "id": "meera-home-loan", "lender": "Northstar Bank", "type": "HOME_LOAN", "secured": true,
+      "openedOn": "2021-02-01", "sanctionedAmount": 5000000, "currentBalance": 4000000, "overdueAmount": 0,
+      "emiAmount": 35750, "status": "ACTIVE", "accountNumberMasked": "HOME-XXXX-8041",
+      "paymentHistory": [
+        { "month": "2025-12", "dpd": 0 }, { "month": "2026-01", "dpd": 0 }, { "month": "2026-02", "dpd": 0 },
+        { "month": "2026-03", "dpd": 0 }, { "month": "2026-04", "dpd": 0 }, { "month": "2026-05", "dpd": 0 },
+        { "month": "2026-06", "dpd": 0 }, { "month": "2026-07", "dpd": 0 }, { "month": "2026-08", "dpd": 0 },
+        { "month": "2026-09", "dpd": 0 }, { "month": "2026-10", "dpd": 0 }, { "month": "2026-11", "dpd": 0 }
+      ]
+    }
+  ],
+  "enquiries": [
+    { "date": "2026-04-10", "lender": "Pioneer Finance", "purpose": "Home loan" }
+  ],
+  "createdAt": "2026-12-21T09:00:00.000Z"
+}

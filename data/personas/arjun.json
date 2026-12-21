@@ -1,0 +1,46 @@
+{
+  "_id": "persona-arjun",
+  "userId": "demo",
+  "source": "persona",
+  "bureau": "CIBIL",
+  "reportDate": "2026-12-21",
+  "score": 705,
+  "profile": {
+    "name": "Arjun (sample)",
+    "monthlyNetIncome": 75000,
+    "homeLoan": { "kind": "planned", "amount": 3500000, "tenureMonths": 240 }
+  },
+  "accounts": [
+    {
+      "id": "arjun-card-a", "lender": "Pioneer Finance", "type": "CREDIT_CARD", "secured": false,
+      "openedOn": "2026-04-09", "creditLimit": 60000, "currentBalance": 18000, "overdueAmount": 0,
+      "status": "ACTIVE", "accountNumberMasked": "CARD-XXXX-9132",
+      "paymentHistory": [
+        { "month": "2025-12", "dpd": 0 }, { "month": "2026-01", "dpd": 0 }, { "month": "2026-02", "dpd": 0 },
+        { "month": "2026-03", "dpd": 0 }, { "month": "2026-04", "dpd": 0 }, { "month": "2026-05", "dpd": 0 },
+        { "month": "2026-06", "dpd": 0 }, { "month": "2026-07", "dpd": 0 }, { "month": "2026-08", "dpd": 0 },
+        { "month": "2026-09", "dpd": 0 }, { "month": "2026-10", "dpd": 0 }, { "month": "2026-11", "dpd": 0 }
+      ]
+    },
+    {
+      "id": "arjun-personal-loan", "lender": "Meridian Credit", "type": "PERSONAL_LOAN", "secured": false,
+      "openedOn": "2026-08-01", "sanctionedAmount": 250000, "currentBalance": 198000, "overdueAmount": 0,
+      "emiAmount": 8200, "status": "ACTIVE", "accountNumberMasked": "LOAN-XXXX-3176",
+      "paymentHistory": [
+        { "month": "2025-12", "dpd": 0 }, { "month": "2026-01", "dpd": 0 }, { "month": "2026-02", "dpd": 0 },
+        { "month": "2026-03", "dpd": 0 }, { "month": "2026-04", "dpd": 0 }, { "month": "2026-05", "dpd": 0 },
+        { "month": "2026-06", "dpd": 0 }, { "month": "2026-07", "dpd": 0 }, { "month": "2026-08", "dpd": 0 },
+        { "month": "2026-09", "dpd": 0 }, { "month": "2026-10", "dpd": 0 }, { "month": "2026-11", "dpd": 0 }
+      ]
+    }
+  ],
+  "enquiries": [
+    { "date": "2026-08-29", "lender": "Northstar Bank", "purpose": "Credit card" },
+    { "date": "2026-09-03", "lender": "Union Crest Bank", "purpose": "Personal loan" },
+    { "date": "2026-09-17", "lender": "Pioneer Finance", "purpose": "Credit card" },
+    { "date": "2026-10-02", "lender": "Meridian Credit", "purpose": "Personal loan" },
+    { "date": "2026-10-22", "lender": "Northstar Bank", "purpose": "Home loan" },
+    { "date": "2026-11-11", "lender": "Union Crest Bank", "purpose": "Credit card" }
+  ],
+  "createdAt": "2026-12-21T09:00:00.000Z"
+}

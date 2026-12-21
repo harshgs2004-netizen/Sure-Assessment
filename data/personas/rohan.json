@@ -1,0 +1,63 @@
+{
+  "_id": "persona-rohan",
+  "userId": "demo",
+  "source": "persona",
+  "bureau": "CIBIL",
+  "reportDate": "2026-12-21",
+  "score": 662,
+  "profile": {
+    "name": "Rohan (sample)",
+    "monthlyNetIncome": 90000,
+    "homeLoan": { "kind": "planned", "amount": 5000000, "tenureMonths": 240 }
+  },
+  "accounts": [
+    {
+      "id": "rohan-card-a", "lender": "Northstar Bank", "type": "CREDIT_CARD", "secured": false,
+      "openedOn": "2022-04-18", "creditLimit": 80000, "currentBalance": 68000, "overdueAmount": 0,
+      "status": "ACTIVE", "accountNumberMasked": "CARD-XXXX-1042",
+      "paymentHistory": [
+        { "month": "2025-12", "dpd": 0 }, { "month": "2026-01", "dpd": 0 }, { "month": "2026-02", "dpd": 0 },
+        { "month": "2026-03", "dpd": 0 }, { "month": "2026-04", "dpd": 0 }, { "month": "2026-05", "dpd": 0 },
+        { "month": "2026-06", "dpd": 0 }, { "month": "2026-07", "dpd": 0 }, { "month": "2026-08", "dpd": 0 },
+        { "month": "2026-09", "dpd": 0 }, { "month": "2026-10", "dpd": 0 }, { "month": "2026-11", "dpd": 0 }
+      ]
+    },
+    {
+      "id": "rohan-card-b", "lender": "Union Crest Bank", "type": "CREDIT_CARD", "secured": false,
+      "openedOn": "2023-08-06", "creditLimit": 50000, "currentBalance": 40000, "overdueAmount": 0,
+      "status": "ACTIVE", "accountNumberMasked": "CARD-XXXX-3881",
+      "paymentHistory": [
+        { "month": "2025-12", "dpd": 0 }, { "month": "2026-01", "dpd": 0 }, { "month": "2026-02", "dpd": 0 },
+        { "month": "2026-03", "dpd": 0 }, { "month": "2026-04", "dpd": 0 }, { "month": "2026-05", "dpd": 0 },
+        { "month": "2026-06", "dpd": 0 }, { "month": "2026-07", "dpd": 0 }, { "month": "2026-08", "dpd": 0 },
+        { "month": "2026-09", "dpd": 0 }, { "month": "2026-10", "dpd": 0 }, { "month": "2026-11", "dpd": 0 }
+      ]
+    },
+    {
+      "id": "rohan-card-c", "lender": "Pioneer Finance", "type": "CREDIT_CARD", "secured": false,
+      "openedOn": "2024-02-12", "creditLimit": 100000, "currentBalance": 72000, "overdueAmount": 0,
+      "status": "ACTIVE", "accountNumberMasked": "CARD-XXXX-5270",
+      "paymentHistory": [
+        { "month": "2025-12", "dpd": 0 }, { "month": "2026-01", "dpd": 0 }, { "month": "2026-02", "dpd": 0 },
+        { "month": "2026-03", "dpd": 0 }, { "month": "2026-04", "dpd": 0 }, { "month": "2026-05", "dpd": 0 },
+        { "month": "2026-06", "dpd": 0 }, { "month": "2026-07", "dpd": 0 }, { "month": "2026-08", "dpd": 0 },
+        { "month": "2026-09", "dpd": 0 }, { "month": "2026-10", "dpd": 0 }, { "month": "2026-11", "dpd": 0 }
+      ]
+    },
+    {
+      "id": "rohan-auto-loan", "lender": "Meridian Auto Credit", "type": "AUTO_LOAN", "secured": true,
+      "openedOn": "2024-09-01", "sanctionedAmount": 900000, "currentBalance": 510000, "overdueAmount": 0,
+      "emiAmount": 14000, "status": "ACTIVE", "accountNumberMasked": "AUTO-XXXX-2635",
+      "paymentHistory": [
+        { "month": "2025-12", "dpd": 0 }, { "month": "2026-01", "dpd": 0 }, { "month": "2026-02", "dpd": 30 },
+        { "month": "2026-03", "dpd": 0 }, { "month": "2026-04", "dpd": 0 }, { "month": "2026-05", "dpd": 0 },
+        { "month": "2026-06", "dpd": 0 }, { "month": "2026-07", "dpd": 60 }, { "month": "2026-08", "dpd": 0 },
+        { "month": "2026-09", "dpd": 0 }, { "month": "2026-10", "dpd": 0 }, { "month": "2026-11", "dpd": 0 }
+      ]
+    }
+  ],
+  "enquiries": [
+    { "date": "2026-06-14", "lender": "Union Crest Bank", "purpose": "Credit card" }
+  ],
+  "createdAt": "2026-12-21T09:00:00.000Z"
+}

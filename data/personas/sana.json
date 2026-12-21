@@ -1,0 +1,52 @@
+{
+  "_id": "persona-sana",
+  "userId": "demo",
+  "source": "persona",
+  "bureau": "CIBIL",
+  "reportDate": "2026-12-21",
+  "score": 720,
+  "profile": {
+    "name": "Sana (sample)",
+    "monthlyNetIncome": 100000,
+    "homeLoan": { "kind": "planned", "amount": 4500000, "tenureMonths": 240 }
+  },
+  "accounts": [
+    {
+      "id": "sana-card-a", "lender": "Northstar Bank", "type": "CREDIT_CARD", "secured": false,
+      "openedOn": "2022-06-15", "creditLimit": 100000, "currentBalance": 18000, "overdueAmount": 0,
+      "status": "ACTIVE", "accountNumberMasked": "CARD-XXXX-6729",
+      "paymentHistory": [
+        { "month": "2025-12", "dpd": 0 }, { "month": "2026-01", "dpd": 0 }, { "month": "2026-02", "dpd": 0 },
+        { "month": "2026-03", "dpd": 0 }, { "month": "2026-04", "dpd": 0 }, { "month": "2026-05", "dpd": 0 },
+        { "month": "2026-06", "dpd": 0 }, { "month": "2026-07", "dpd": 0 }, { "month": "2026-08", "dpd": 0 },
+        { "month": "2026-09", "dpd": 0 }, { "month": "2026-10", "dpd": 0 }, { "month": "2026-11", "dpd": 0 }
+      ]
+    },
+    {
+      "id": "sana-card-duplicate", "lender": "Northstar Bank", "type": "CREDIT_CARD", "secured": false,
+      "openedOn": "2022-06-15", "creditLimit": 100000, "currentBalance": 18000, "overdueAmount": 0,
+      "status": "ACTIVE", "accountNumberMasked": "CARD-XXXX-6729",
+      "paymentHistory": [
+        { "month": "2025-12", "dpd": 0 }, { "month": "2026-01", "dpd": 0 }, { "month": "2026-02", "dpd": 0 },
+        { "month": "2026-03", "dpd": 0 }, { "month": "2026-04", "dpd": 0 }, { "month": "2026-05", "dpd": 0 },
+        { "month": "2026-06", "dpd": 0 }, { "month": "2026-07", "dpd": 0 }, { "month": "2026-08", "dpd": 0 },
+        { "month": "2026-09", "dpd": 0 }, { "month": "2026-10", "dpd": 0 }, { "month": "2026-11", "dpd": 0 }
+      ]
+    },
+    {
+      "id": "sana-closed-loan", "lender": "Meridian Credit", "type": "PERSONAL_LOAN", "secured": false,
+      "openedOn": "2021-03-02", "closedOn": "2025-08-15", "sanctionedAmount": 300000,
+      "currentBalance": 32000, "overdueAmount": 0, "status": "CLOSED", "accountNumberMasked": "LOAN-XXXX-2094",
+      "paymentHistory": [
+        { "month": "2025-12", "dpd": 0 }, { "month": "2026-01", "dpd": 0 }, { "month": "2026-02", "dpd": 0 },
+        { "month": "2026-03", "dpd": 0 }, { "month": "2026-04", "dpd": 0 }, { "month": "2026-05", "dpd": 0 },
+        { "month": "2026-06", "dpd": 0 }, { "month": "2026-07", "dpd": 0 }, { "month": "2026-08", "dpd": 0 },
+        { "month": "2026-09", "dpd": 0 }, { "month": "2026-10", "dpd": 0 }, { "month": "2026-11", "dpd": 0 }
+      ]
+    }
+  ],
+  "enquiries": [
+    { "date": "2026-05-21", "lender": "Pioneer Finance", "purpose": "Credit card" }
+  ],
+  "createdAt": "2026-12-21T09:00:00.000Z"
+}
