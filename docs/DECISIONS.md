@@ -33,3 +33,8 @@
 - Duplicate uploads are detected by SHA-256 of the PDF bytes and reuse the existing report. The PDF bytes themselves are never persisted.
 - Deleting an uploaded report cascades through findings, actions, disputes, and cache links. Shared cached wording remains while another report still references it.
 - The progress tracker persists finding responses and action statuses for uploaded reports. Sample persona progress remains session-local.
+
+## Phase 10
+
+- Add a process-local fixed-window API limiter with stricter limits on report upload and AI draft routes. This provides a small demo guard without introducing a Redis dependency; a public multi-instance deployment needs a shared limiter.
+- Public deployment is deferred because no hosting target or deployment credentials are configured. The app also has no account authentication, so public use with real reports requires per-user authorization first.

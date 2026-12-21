@@ -5,6 +5,7 @@ import { generatePlanWithFallback } from "../../../lib/ai/plan";
 import { PROMPT_VERSION } from "../../../lib/ai/prompts";
 import { getReport } from "../../../lib/reports";
 import { templatePlan } from "../../../lib/actions/template";
+import { rateLimit } from "../../../lib/rateLimit";
 
 const RequestSchema = z.object({ reportId: z.string().min(1), monthlySurplus: z.number().positive().optional() });
 
@@ -29,6 +30,8 @@ function eventStream(initial: unknown, final: Promise<unknown>): Response {
 }
 
 export async function POST(request: Request) {
+  const limited = rateLimit(request, "plan", 20);
+  if (limited) return limited;
   let body: unknown;
   try {
     body = await request.json();

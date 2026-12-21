@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { analyseReport } from "../../../../lib/analyse";
 import { getReportState, saveAnalysisState, asAnalysisSnapshot } from "../../../../lib/reports";
+import { rateLimit } from "../../../../lib/rateLimit";
 
 const RequestSchema = z.object({
   reportId: z.string().min(1),
@@ -8,6 +9,8 @@ const RequestSchema = z.object({
 });
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
+  const limited = rateLimit(request, "findings", 60);
+  if (limited) return limited;
   let body: unknown;
   try {
     body = await request.json();

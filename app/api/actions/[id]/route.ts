@@ -1,9 +1,12 @@
 import { z } from "zod";
 import { getReportState, saveAnalysisState } from "../../../../lib/reports";
+import { rateLimit } from "../../../../lib/rateLimit";
 
 const RequestSchema = z.object({ reportId: z.string().min(1), status: z.enum(["todo", "done", "dismissed"]) });
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
+  const limited = rateLimit(request, "actions", 60);
+  if (limited) return limited;
   let body: unknown;
   try { body = await request.json(); } catch { return Response.json({ error: { code: "INVALID_JSON", message: "Send a JSON request body." } }, { status: 400 }); }
   const parsed = RequestSchema.safeParse(body);

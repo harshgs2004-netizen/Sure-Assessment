@@ -6,7 +6,8 @@ import { recoverAccountsWithAI } from "../../../lib/parse/aiFallback";
 import { mapReportText } from "../../../lib/parse/mapper";
 import { extractPdfText, MAX_PDF_BYTES, PdfInputError } from "../../../lib/parse/pdf";
 import { getReportState, saveReportState } from "../../../lib/reports";
-import { ReportSchema, type Report } from "../../../lib/schema";
+import { ReportSchema } from "../../../lib/schema";
+import { rateLimit } from "../../../lib/rateLimit";
 
 export const runtime = "nodejs";
 
@@ -25,6 +26,8 @@ const ProfileInputSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const limited = rateLimit(request, "report", 12);
+  if (limited) return limited;
   const contentLength = Number(request.headers.get("content-length") ?? 0);
   if (contentLength > MAX_PDF_BYTES + 64 * 1024) {
     return Response.json({ error: { code: "FILE_TOO_LARGE", message: "This PDF is over 10 MB. Choose a smaller file." } }, { status: 413 });

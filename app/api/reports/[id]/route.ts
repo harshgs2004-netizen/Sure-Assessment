@@ -1,7 +1,10 @@
 import { getDb } from "../../../../lib/db";
 import { getReportState } from "../../../../lib/reports";
+import { rateLimit } from "../../../../lib/rateLimit";
 
 export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
+  const limited = rateLimit(_request, "delete-report", 10);
+  if (limited) return limited;
   const { id } = await context.params;
   const state = await getReportState(id);
   if (!state || state.report.source !== "pdf") return Response.json({ error: { code: "REPORT_NOT_FOUND", message: "We could not find this uploaded report." } }, { status: 404 });

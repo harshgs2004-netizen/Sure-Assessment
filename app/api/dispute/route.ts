@@ -2,6 +2,7 @@ import { z } from "zod";
 import { analyseReport } from "../../../lib/analyse";
 import { disputeLetter } from "../../../lib/ai/drafts";
 import { getReportState } from "../../../lib/reports";
+import { rateLimit } from "../../../lib/rateLimit";
 
 const RequestSchema = z.object({
   reportId: z.string().min(1),
@@ -16,6 +17,8 @@ const RequestSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const limited = rateLimit(request, "dispute", 10);
+  if (limited) return limited;
   let body: unknown;
   try {
     body = await request.json();
