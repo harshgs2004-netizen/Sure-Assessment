@@ -20,7 +20,9 @@ import { SiteFooter, SiteHeader } from "./SiteChrome";
 import { DisputeModal, RepriceModal } from "./DraftModals";
 
 export function DashboardWorkspace({ analysis }: { analysis: ReportAnalysis }) {
-  const [responses, setResponses] = useState<Record<string, Finding["userResponse"]>>({});
+  const [responses, setResponses] = useState<Record<string, Finding["userResponse"]>>(
+    Object.fromEntries(analysis.findings.filter((finding) => finding.userResponse).map((finding) => [finding.id, finding.userResponse])),
+  );
   const [aiPlan, setAiPlan] = useState<PlanResponse>();
   const [aiIssues, setAiIssues] = useState<SuspectedIssues>();
   const [disputeFinding, setDisputeFinding] = useState<Finding>();
@@ -84,6 +86,10 @@ export function DashboardWorkspace({ analysis }: { analysis: ReportAnalysis }) {
 
   function updateStatus(id: string, status: Action["status"]) {
     setStatuses((current) => ({ ...current, [id]: status }));
+    if (analysis.report.source === "pdf") void fetch(`/api/actions/${encodeURIComponent(id)}`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reportId: analysis.report._id, status }),
+    });
   }
 
   async function respond(findingId: string, response: Finding["userResponse"]) {
@@ -108,7 +114,7 @@ export function DashboardWorkspace({ analysis }: { analysis: ReportAnalysis }) {
         {analysis.report.source === "pdf" && reportAgeDays > 90 ? <p className="mb-5 rounded-control bg-attention-soft p-3 text-sm text-ink-700">This report is more than 90 days old. A newer report may reflect a different credit profile.</p> : null}
         <div className="mb-5 flex items-center justify-between gap-3">
           <a href="/start" className="text-sm font-medium text-brand">← All sample profiles</a>
-          <a href="#snapshot" className="inline-flex items-center gap-1 text-xs text-ink-600"><ArrowUp size={14} aria-hidden="true" /> Back to top</a>
+          <div className="flex items-center gap-4"><a href="#snapshot" className="inline-flex items-center gap-1 text-xs text-ink-600"><ArrowUp size={14} aria-hidden="true" /> Back to top</a>{analysis.report.source === "pdf" ? <button type="button" onClick={async () => { if (!window.confirm("Delete this uploaded report and its saved progress?")) return; const response = await fetch(`/api/reports/${encodeURIComponent(analysis.report._id)}`, { method: "DELETE" }); if (response.ok) window.location.assign("/start"); }} className="text-xs font-medium text-attention">Delete report</button> : null}</div>
         </div>
         <div className="grid gap-6 lg:grid-cols-[210px_minmax(0,1fr)]">
           <SectionNav showReprice={showReprice} />

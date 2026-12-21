@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { getDb } from "../db";
 
-type CacheDocument = { hash: string; mode: string; output: unknown; expiresAt: Date; createdAt: Date };
+type CacheDocument = { hash: string; mode: string; output: unknown; expiresAt: Date; createdAt: Date; reportIds?: string[] };
 const memoryCache = new Map<string, { output: unknown; expiresAt: number }>();
 let ttlIndexPromise: Promise<string> | undefined;
 
@@ -28,7 +28,7 @@ async function cacheCollection() {
   return (await getDb()).collection<CacheDocument>("llm_cache");
 }
 
-export async function readCache(hash: string, mode: string): Promise<unknown | null> {
+export async function readCache(hash: string, mode: string, reportId?: string): Promise<unknown | null> {
   const key = cacheKey(hash, mode);
   const memory = memoryCache.get(key);
   if (memory && memory.expiresAt > Date.now()) return memory.output;
@@ -36,6 +36,7 @@ export async function readCache(hash: string, mode: string): Promise<unknown | n
   try {
     const cached = await (await cacheCollection()).findOne({ hash, mode, expiresAt: { $gt: new Date() } });
     if (!cached) return null;
+    if (reportId) void (await cacheCollection()).updateOne({ hash, mode }, { $addToSet: { reportIds: reportId } });
     memoryCache.set(key, { output: cached.output, expiresAt: cached.expiresAt.getTime() });
     return cached.output;
   } catch {
@@ -43,7 +44,7 @@ export async function readCache(hash: string, mode: string): Promise<unknown | n
   }
 }
 
-export function writeCache(hash: string, mode: string, output: unknown): void {
+export function writeCache(hash: string, mode: string, output: unknown, reportId?: string): void {
   memoryCache.set(cacheKey(hash, mode), { output, expiresAt: ttlDate().getTime() });
   void (async () => {
     try {
@@ -53,7 +54,7 @@ export function writeCache(hash: string, mode: string, output: unknown): void {
     await ttlIndexPromise;
     await collection.updateOne(
       { hash, mode },
-      { $set: { output, expiresAt, createdAt: new Date() } },
+      { $set: { output, expiresAt, createdAt: new Date() }, ...(reportId ? { $addToSet: { reportIds: reportId } } : {}) },
       { upsert: true },
     );
     } catch {

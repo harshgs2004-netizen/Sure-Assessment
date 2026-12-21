@@ -26,3 +26,10 @@
 
 - Use synthetic CIBIL-style PDF fixtures for parser checks because no real sample report was provided and the project rules prohibit committing personal credit data. Real-report mapping accuracy remains unmeasured until a safe sample is supplied.
 - The original PDF is processed in memory and discarded. Parsed fields are stored in MongoDB for dashboard use; the consent text says self-service deletion is not available yet, with that control scheduled for Phase 9.
+
+## Phase 9
+
+- Uploaded report data and its latest computed analysis are stored together as AES-256-GCM encrypted JSON. Indexed findings and action collections hold encrypted per-report snapshots, while the single encrypted report document is the dashboard reload source.
+- Duplicate uploads are detected by SHA-256 of the PDF bytes and reuse the existing report. The PDF bytes themselves are never persisted.
+- Deleting an uploaded report cascades through findings, actions, disputes, and cache links. Shared cached wording remains while another report still references it.
+- The progress tracker persists finding responses and action statuses for uploaded reports. Sample persona progress remains session-local.

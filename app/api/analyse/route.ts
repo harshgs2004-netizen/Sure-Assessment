@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { analyseReport } from "../../../lib/analyse";
-import { getReport } from "../../../lib/reports";
+import { asAnalysisSnapshot, getReport, saveAnalysisState } from "../../../lib/reports";
 
 const RequestSchema = z.object({
   reportId: z.string().min(1),
@@ -23,5 +23,7 @@ export async function POST(request: Request) {
   if (!report) {
     return Response.json({ error: { code: "REPORT_NOT_FOUND", message: "We could not find this report." } }, { status: 404 });
   }
-  return Response.json(analyseReport(report, parsed.data.monthlySurplus, parsed.data.findingResponses));
+  const analysis = analyseReport(report, parsed.data.monthlySurplus, parsed.data.findingResponses);
+  if (report.source === "pdf") await saveAnalysisState(report._id, asAnalysisSnapshot(analysis));
+  return Response.json(analysis);
 }

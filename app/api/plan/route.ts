@@ -51,10 +51,10 @@ export async function POST(request: Request) {
   });
   const fallback = { ...templatePlan(analysis.actions, report), source: "template", attempts: 0 };
   const finalPlan = (async () => {
-    const cached = await readCache(hash, "plan");
+    const cached = await readCache(hash, "plan", report.source === "pdf" ? report._id : undefined);
     if (cached) return cached;
     const plan = await generatePlanWithFallback(analysis.actions, report, monthlySurplus);
-    writeCache(hash, "plan", plan);
+    writeCache(hash, "plan", plan, report.source === "pdf" ? report._id : undefined);
     return plan;
   })();
   return eventStream(fallback, finalPlan);

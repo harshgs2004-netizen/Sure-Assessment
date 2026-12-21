@@ -1,8 +1,7 @@
 import { z } from "zod";
 import { analyseReport } from "../../../lib/analyse";
 import { disputeLetter } from "../../../lib/ai/drafts";
-import { getDb } from "../../../lib/db";
-import { getReport } from "../../../lib/reports";
+import { getReportState } from "../../../lib/reports";
 
 const RequestSchema = z.object({
   reportId: z.string().min(1),
@@ -25,14 +24,14 @@ export async function POST(request: Request) {
   }
   const parsed = RequestSchema.safeParse(body);
   if (!parsed.success) return Response.json({ error: { code: "CONFIRMATION_REQUIRED", message: "Confirm the report issue and add what you believe is incorrect and correct." } }, { status: 400 });
-  const report = await getReport(parsed.data.reportId);
-  if (!report) return Response.json({ error: { code: "REPORT_NOT_FOUND", message: "We could not find this report." } }, { status: 404 });
-  const finding = analyseReport(report).findings.find((item) => item.id === parsed.data.findingId && item.confidence === "possible");
+  const state = await getReportState(parsed.data.reportId);
+  if (!state) return Response.json({ error: { code: "REPORT_NOT_FOUND", message: "We could not find this report." } }, { status: 404 });
+  const analysis = state.analysis ?? analyseReport(state.report);
+  const finding = analysis.findings.find((item) => item.id === parsed.data.findingId && item.confidence === "possible");
   if (!finding) return Response.json({ error: { code: "FINDING_NOT_FOUND", message: "We could not find this possible report issue." } }, { status: 404 });
 
-  const savedResponse = await (await getDb()).collection("findings").findOne({ reportId: report._id, findingId: finding.id, userResponse: "not_recognised" });
-  if (!savedResponse) return Response.json({ error: { code: "DISPUTE_PRECONDITION", message: "Choose “No, something is wrong” on this finding before drafting a dispute." } }, { status: 409 });
+  if (finding.userResponse !== "not_recognised") return Response.json({ error: { code: "DISPUTE_PRECONDITION", message: "Choose “No, something is wrong” on this finding before drafting a dispute." } }, { status: 409 });
 
-  const draft = await disputeLetter(report, finding, parsed.data.userEvidence);
+  const draft = await disputeLetter(state.report, finding, parsed.data.userEvidence);
   return Response.json(draft);
 }

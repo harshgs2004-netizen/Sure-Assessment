@@ -1,9 +1,11 @@
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import { getDb } from "../../../lib/db";
+import { ensureDatabaseIndexes } from "../../../lib/dbIndexes";
 import { recoverAccountsWithAI } from "../../../lib/parse/aiFallback";
 import { mapReportText } from "../../../lib/parse/mapper";
 import { extractPdfText, MAX_PDF_BYTES, PdfInputError } from "../../../lib/parse/pdf";
-import { getReport } from "../../../lib/reports";
+import { getReportState, saveReportState } from "../../../lib/reports";
 import { ReportSchema, type Report } from "../../../lib/schema";
 
 export const runtime = "nodejs";
@@ -47,6 +49,14 @@ export async function POST(request: Request) {
 
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
+    const contentHash = createHash("sha256").update(bytes).digest("hex");
+    const db = await getDb();
+    await ensureDatabaseIndexes(db);
+    const duplicate = await db.collection("reports").findOne({ contentHash }, { projection: { _id: 1 } });
+    if (duplicate && typeof duplicate._id === "string") {
+      const existing = await getReportState(duplicate._id);
+      if (existing) return Response.json({ reportId: existing.report._id, report: existing.report, parseWarnings: existing.report.parseWarnings ?? [], duplicate: true });
+    }
     const extracted = await extractPdfText(bytes);
     const mapped = mapReportText(extracted.text);
     let report = mapped.report;
@@ -60,12 +70,18 @@ export async function POST(request: Request) {
       }
     }
     report = ReportSchema.parse({ ...report, parseWarnings });
-    await (await getDb()).collection<Report>("reports").insertOne(report);
+    await saveReportState({ report, contentHash });
     return Response.json({ reportId: report._id, report, parseWarnings }, { status: 201 });
   } catch (error) {
     if (error instanceof PdfInputError) {
       const status = error.code === "TOO_MANY_PAGES" ? 413 : 422;
       return Response.json({ error: { code: error.code, message: error.message } }, { status });
+    }
+    if (error instanceof Error && error.message.includes("APP_ENCRYPTION_KEY")) {
+      return Response.json({ error: { code: "SECURE_STORAGE_UNAVAILABLE", message: "Secure report storage is not configured. Use a sample profile or contact the app administrator." } }, { status: 503 });
+    }
+    if (error instanceof Error && /Mongo|server selection|connection|index/i.test(`${error.name} ${error.message}`)) {
+      return Response.json({ error: { code: "STORAGE_UNAVAILABLE", message: "We could not securely save this report. Please try again later." } }, { status: 503 });
     }
     return Response.json({ error: { code: "REPORT_PROCESSING_FAILED", message: "We could not finish reading this report. Try again or use a sample profile." } }, { status: 422 });
   }
@@ -80,9 +96,9 @@ async function updateProfile(request: Request) {
   }
   const wrapper = z.object({ reportId: z.string().min(1), profile: ProfileInputSchema }).safeParse(body);
   if (!wrapper.success) return Response.json({ error: { code: "INVALID_PROFILE", message: "Check the optional income, EMI, and home loan details." } }, { status: 400 });
-  const report = await getReport(wrapper.data.reportId);
-  if (!report || report.source !== "pdf") return Response.json({ error: { code: "REPORT_NOT_FOUND", message: "We could not find this uploaded report." } }, { status: 404 });
-  const updated = ReportSchema.parse({ ...report, profile: { ...report.profile, ...wrapper.data.profile } });
-  await (await getDb()).collection<Report>("reports").updateOne({ _id: updated._id }, { $set: { profile: updated.profile } });
+  const state = await getReportState(wrapper.data.reportId);
+  if (!state || state.report.source !== "pdf") return Response.json({ error: { code: "REPORT_NOT_FOUND", message: "We could not find this uploaded report." } }, { status: 404 });
+  const updated = ReportSchema.parse({ ...state.report, profile: { ...state.report.profile, ...wrapper.data.profile } });
+  await saveReportState({ report: updated, contentHash: state.contentHash });
   return Response.json({ reportId: updated._id, report: updated, parseWarnings: updated.parseWarnings ?? [] });
 }

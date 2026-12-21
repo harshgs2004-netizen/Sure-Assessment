@@ -2,20 +2,24 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as reportPost } from "../app/api/report/route";
 import { makePdf } from "./helpers/pdf";
 
-const { getDbMock, insertOneMock, findOneMock, updateOneMock } = vi.hoisted(() => ({
+const { getDbMock, replaceOneMock, findOneMock, updateOneMock, createIndexMock } = vi.hoisted(() => ({
   getDbMock: vi.fn(),
-  insertOneMock: vi.fn(),
+  replaceOneMock: vi.fn(),
   findOneMock: vi.fn(),
   updateOneMock: vi.fn(),
+  createIndexMock: vi.fn(),
 }));
 vi.mock("../lib/db", () => ({ getDb: getDbMock }));
 
 beforeEach(() => {
+  process.env.APP_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString("base64");
   getDbMock.mockReset();
-  insertOneMock.mockReset();
+  replaceOneMock.mockReset();
   findOneMock.mockReset();
   updateOneMock.mockReset();
-  getDbMock.mockResolvedValue({ collection: () => ({ insertOne: insertOneMock, findOne: findOneMock, updateOne: updateOneMock }) });
+  createIndexMock.mockReset().mockResolvedValue("idx");
+  findOneMock.mockResolvedValue(undefined);
+  getDbMock.mockResolvedValue({ collection: () => ({ replaceOne: replaceOneMock, findOne: findOneMock, updateOne: updateOneMock, createIndex: createIndexMock }) });
 });
 
 const reportText = [
@@ -39,9 +43,10 @@ describe("POST /api/report", () => {
     expect(response.status).toBe(201);
     expect(result.reportId).toBeTruthy();
     expect(result.report.accounts).toHaveLength(1);
-    expect(insertOneMock).toHaveBeenCalledOnce();
-    expect(insertOneMock.mock.calls[0][0]).not.toHaveProperty("file");
-    expect(insertOneMock.mock.calls[0][0]).not.toHaveProperty("pdfBytes");
+    expect(replaceOneMock).toHaveBeenCalledOnce();
+    expect(replaceOneMock.mock.calls[0][1]).toHaveProperty("encrypted");
+    expect(replaceOneMock.mock.calls[0][1]).not.toHaveProperty("file");
+    expect(replaceOneMock.mock.calls[0][1]).not.toHaveProperty("pdfBytes");
   });
 
   it("rejects wrong file types, files over the size limit, and overlong reports", async () => {
@@ -72,7 +77,7 @@ describe("POST /api/report", () => {
       body: JSON.stringify({ reportId: report._id, profile: { monthlyNetIncome: 80000, additionalMonthlyEmis: 10000, monthlySurplus: 6000, homeLoan: { kind: "planned", amount: 5000000, tenureMonths: 240 } } }),
     }));
     expect(response.status).toBe(200);
-    const update = updateOneMock.mock.calls[0][1].$set.profile;
-    expect(update).toMatchObject({ monthlyNetIncome: 80000, additionalMonthlyEmis: 10000, monthlySurplus: 6000, homeLoan: { kind: "planned", amount: 5000000, tenureMonths: 240 } });
+    const saved = replaceOneMock.mock.calls[0][1];
+    expect(saved.encrypted).toBeTruthy();
   });
 });
