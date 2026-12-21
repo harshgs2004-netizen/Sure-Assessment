@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { ReportSchema, type Account, type Report } from "../schema";
 
 type Bureau = Report["bureau"];
+export const REPORT_MAPPER_VERSION = 2;
 
 export type MappedReport = { report: Report; parseWarnings: string[] };
 
@@ -74,19 +75,56 @@ function accountReference(raw?: string, index = 1): string {
   return `XXXX${clean.slice(-4)}`;
 }
 
-function accountBlocks(text: string): string[] {
+function joinDetachedLabels(text: string): string {
+  const labels = [
+    "Name", "Consumer Name", "Customer Name", "Account Type", "Facility Type", "Member Name", "Account Number", "Ownership",
+    "Credit Limit", "High Credit", "Current Balance", "Cash Limit", "Amount Overdue", "Rate of Interest", "Repayment Tenure",
+    "EMI Amount", "Payment Frequency", "Actual Payment Amount", "Date Opened / Disbursed", "Date Opened", "Date Closed",
+    "Date of Last Payment", "Date Reported And Certified", "Date of Enquiry", "Enquiry Date", "Enquiry Purpose", "Purpose",
+    "ID Number", "Date Of Birth", "Report Date",
+  ];
+  const labelOnly = (value: string) => labels.some((label) => value.trim().toLowerCase() === label.toLowerCase());
+  const lines = text.replace(/\t+/g, "\n").split(/\r?\n/);
+  const joined: string[] = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    const current = lines[index];
+    const label = labels.find((candidate) => current.trim().toLowerCase() === candidate.toLowerCase());
+    const next = lines[index + 1]?.trim();
+    if (label && next && !labelOnly(next) && !/^(?:OPEN ACCOUNTS|CLOSED ACCOUNTS|ALL ACCOUNTS|ACCOUNT DETAILS|PAYMENT STATUS|ENQUIRY DETAILS)$/i.test(next)) {
+      joined.push(`${label}: ${next}`);
+      index += 1;
+    } else {
+      joined.push(current.replace(/^(\s*(?:Account Type|Facility Type|Member Name|Account Number|Credit Limit|High Credit|Current Balance|Amount Overdue|Date Opened \/ Disbursed|Date of Enquiry|Enquiry Purpose))\s+(.+)$/i, "$1: $2"));
+    }
+  }
+  return joined.join("\n");
+}
+
+function accountBlocks(text: string): Array<{ text: string; closed: boolean }> {
+  const allAccountsMatch = /\bALL ACCOUNTS\b/i.exec(text);
+  const sectionStart = allAccountsMatch?.index ?? 0;
+  const afterAccounts = text.slice(sectionStart);
+  const enquiryOffset = /\bENQUIRY DETAILS\b/i.exec(afterAccounts)?.index;
+  const accountText = afterAccounts.slice(0, enquiryOffset ?? afterAccounts.length);
+  const memberStarts = [...accountText.matchAll(/^\s*Member\s+Name\s*:\s*[^\r\n]+/gim)].map((match) => match.index ?? 0);
+  if (allAccountsMatch && memberStarts.length) {
+    return memberStarts.slice(0, 500).map((start, index) => ({
+      text: accountText.slice(start, memberStarts[index + 1] ?? accountText.length),
+      closed: accountText.lastIndexOf("CLOSED ACCOUNTS", start) > accountText.lastIndexOf("OPEN ACCOUNTS", start),
+    })).filter((block) => /(?:Account|Facility)\s+Type\s*:/i.test(block.text));
+  }
   const starts = [...text.matchAll(/^\s*(?:Account\s+Type|Facility\s+Type)\s*[:\-]\s*[^\r\n]*/gim)].map((match) => match.index ?? 0);
-  return starts.slice(0, 500).map((start, index) => text.slice(start, starts[index + 1] ?? text.length));
+  return starts.slice(0, 500).map((start, index) => ({ text: text.slice(start, starts[index + 1] ?? text.length), closed: false }));
 }
 
 function parseAccounts(text: string, reportDate: string, warnings: string[]): Account[] {
   const blocks = accountBlocks(text);
-  const accounts = blocks.map((block, index): Account => {
+  const accounts = blocks.map(({ text: block, closed }, index): Account => {
     const rawType = firstMatch(block, [/^\s*(?:Account\s+Type|Facility\s+Type)\s*[:\-]\s*([^\n\r]+)/im]) ?? "Other";
     const type = accountType(rawType);
     const lender = firstMatch(block, [/(?:member\s+name|lender|bank|financial\s+institution)\s*[:\-]\s*([^\n\r]+)/i]) ?? "[LENDER NOT IDENTIFIED]";
     if (lender.startsWith("[")) warnings.push(`Account ${index + 1}: lender name was not clear.`);
-    const rawOpened = firstMatch(block, [/(?:date\s+opened|open\s+date|opened\s+on)\s*[:\-]?\s*([^\n\r]+)/i]);
+    const rawOpened = firstMatch(block, [/(?:date\s+opened\s*\/\s*disbursed|date\s+opened|open\s+date|opened\s+on)\s*[:\-]?\s*([^\n\r]+)/i]);
     const openedOn = normalizeDate(rawOpened) ?? reportDate;
     if (!rawOpened || !normalizeDate(rawOpened)) warnings.push(`Account ${index + 1}: open date is estimated from the report date.`);
     const rawClosed = firstMatch(block, [/(?:date\s+closed|closed\s+on|close\s+date)\s*[:\-]?\s*([^\n\r]+)/i]);
@@ -96,7 +134,7 @@ function parseAccounts(text: string, reportDate: string, warnings: string[]): Ac
     const creditLimit = amountField(block, ["credit limit", "sanctioned amount", "high credit"]);
     const overdueAmount = amountField(block, ["amount overdue", "overdue amount", "overdue"]);
     const rawStatus = firstMatch(block, [/(?:account\s+status|status)\s*[:\-]\s*([^\n\r]+)/i])?.toLowerCase() ?? "active";
-    const status: Account["status"] = rawStatus.includes("written off") ? "WRITTEN_OFF" : rawStatus.includes("settled") ? "SETTLED" : rawStatus.includes("closed") ? "CLOSED" : rawStatus.includes("suspend") ? "SUSPENDED" : "ACTIVE";
+    const status: Account["status"] = rawStatus.includes("written off") ? "WRITTEN_OFF" : rawStatus.includes("settled") ? "SETTLED" : rawStatus.includes("closed") || closed ? "CLOSED" : rawStatus.includes("suspend") ? "SUSPENDED" : "ACTIVE";
     const rawAccountRef = firstMatch(block, [/(?:account\s*(?:number|no\.?|#)|member\s+account\s+number)\s*[:\-]?\s*([A-Za-z0-9X*\-]+)/i]);
     if (!rawAccountRef) warnings.push(`Account ${index + 1}: account reference is unavailable and stays masked.`);
     return {
@@ -119,15 +157,17 @@ function parseAccounts(text: string, reportDate: string, warnings: string[]): Ac
 }
 
 function parseEnquiries(text: string, warnings: string[]): Report["enquiries"] {
-  const blocks = [...text.matchAll(/^\s*Enquiry\s+Date\s*[:\-]?\s*[^\r\n]*/gim)].map((match, index, all) => {
-    const start = match.index ?? 0;
-    const next = all[index + 1]?.index ?? text.length;
-    return text.slice(start, next);
+  const section = /\bENQUIRY DETAILS\b/i.exec(text);
+  const source = section ? text.slice(section.index) : text;
+  const starts = [...source.matchAll(/^\s*(?:Enquiry\s+Date|Date\s+of\s+Enquiry)\s*[:\-]?/gim)].map((match) => match.index ?? 0);
+  const blocks = starts.map((start, index) => {
+    const previousMember = source.lastIndexOf("Member Name:", start);
+    return source.slice(previousMember >= 0 ? previousMember : start, starts[index + 1] ?? source.length);
   });
   const enquiries = blocks.flatMap((block) => {
-    const date = normalizeDate(firstMatch(block, [/Enquiry\s+Date\s*[:\-]?\s*([^\n\r]+)/i]));
+    const date = normalizeDate(firstMatch(block, [/(?:Enquiry\s+Date|Date\s+of\s+Enquiry)\s*[:\-]?\s*([^\n\r]+)/i]));
     const lender = firstMatch(block, [/(?:lender|member\s+name)\s*[:\-]\s*([^\n\r]+)/i]);
-    const purpose = firstMatch(block, [/(?:purpose|enquiry\s+type)\s*[:\-]\s*([^\n\r]+)/i]);
+    const purpose = firstMatch(block, [/(?:purpose|enquiry\s+type|enquiry\s+purpose)\s*[:\-]\s*([^\n\r]+)/i]);
     if (!date || !lender || !purpose) {
       warnings.push("An enquiry entry could not be mapped completely.");
       return [];
@@ -139,11 +179,11 @@ function parseEnquiries(text: string, warnings: string[]): Report["enquiries"] {
 
 export function mapReportText(text: string): MappedReport {
   const warnings: string[] = [];
-  const normalizedText = text.replace(/\t+/g, "\n");
+  const normalizedText = joinDetachedLabels(text);
   const boundedText = normalizedText.slice(0, 2_000_000);
   if (boundedText.length !== normalizedText.length) warnings.push("Only the first part of this report was read.");
   const reportDate = reportDateFrom(boundedText, warnings);
-  const rawScore = firstMatch(boundedText, [/(?:credit\s+score|cibil\s+score|bureau\s+score|score)\s*[:\-]?\s*(\d{3})/i]);
+  const rawScore = firstMatch(boundedText, [/(?:your\s+)?(?:credit\s+score|cibil\s+score|bureau\s+score|score)\s*(?:is\s*)?[:\-]?\s*(\d{3})/i]);
   const scoreValue = rawScore ? Number(rawScore) : null;
   const score = scoreValue !== null && scoreValue >= 300 && scoreValue <= 900 ? scoreValue : null;
   if (score === null) warnings.push("Credit score was not identified.");

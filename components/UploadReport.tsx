@@ -7,6 +7,19 @@ import { FileUp, ShieldCheck } from "lucide-react";
 type UploadStage = "idle" | "reading" | "detecting" | "checking" | "details" | "error";
 type UploadResponse = { reportId: string; parseWarnings: string[]; error?: { message: string } };
 
+export async function readUploadResponse(response: Response): Promise<UploadResponse> {
+  const text = await response.text();
+  let result: UploadResponse;
+  try {
+    result = JSON.parse(text) as UploadResponse;
+  } catch {
+    const status = response.ok ? "" : ` (HTTP ${response.status})`;
+    throw new Error(`The upload service returned an unreadable response${status}. Please try again.`);
+  }
+  if (!response.ok) throw new Error(result.error?.message ?? `The request could not be completed (HTTP ${response.status}).`);
+  return result;
+}
+
 export function UploadReport() {
   const [consent, setConsent] = useState(false);
   const [file, setFile] = useState<File>();
@@ -48,8 +61,7 @@ export function UploadReport() {
       const form = new FormData();
       form.set("file", file);
       const response = await fetch("/api/report", { method: "POST", body: form });
-      const result = await response.json() as UploadResponse;
-      if (!response.ok) throw new Error(result.error?.message ?? "The report could not be read.");
+      const result = await readUploadResponse(response);
       if (progressTimer.current) clearTimeout(progressTimer.current);
       setReportId(result.reportId);
       setWarnings(result.parseWarnings ?? []);
@@ -87,8 +99,7 @@ export function UploadReport() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ reportId, profile }),
         });
-        const result = await response.json() as UploadResponse;
-        if (!response.ok) throw new Error(result.error?.message ?? "The details could not be saved.");
+        await readUploadResponse(response);
         await runAnalysis(reportId);
       }
       window.location.assign(`/dashboard/${encodeURIComponent(reportId)}`);

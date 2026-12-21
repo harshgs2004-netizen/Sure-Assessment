@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as reportPost } from "../app/api/report/route";
+import { REPORT_MAPPER_VERSION } from "../lib/parse/mapper";
 import { makePdf } from "./helpers/pdf";
 
 const { getDbMock, replaceOneMock, findOneMock, updateOneMock, createIndexMock } = vi.hoisted(() => ({
@@ -79,5 +80,26 @@ describe("POST /api/report", () => {
     expect(response.status).toBe(200);
     const saved = replaceOneMock.mock.calls[0][1];
     expect(saved.encrypted).toBeTruthy();
+  });
+
+  it("reprocesses a duplicate saved with an older mapper and keeps its report id", async () => {
+    const oldReport = {
+      _id: "report-legacy", userId: "anonymous", source: "pdf", bureau: "CIBIL", reportDate: "2026-05-15", score: null,
+      profile: { name: "[Name not identified]", monthlySurplus: 5000 }, accounts: [], enquiries: [], createdAt: new Date().toISOString(),
+    };
+    findOneMock.mockImplementation(async (query: { contentHash?: string }) => query.contentHash ? { _id: oldReport._id } : oldReport);
+    const visualText = [
+      "CIBIL Score Report", "724", "Your CIBIL Score is 724 as of Date: 15/05/2026", "PERSONAL DETAILS", "Name", "Sample Person",
+      "ALL ACCOUNTS", "OPEN ACCOUNTS", "Member Name", "Sample Bank", "Account Type", "Credit Card", "Account Number", "123456789012",
+      "Credit Limit", "₹ 100,000", "Current Balance", "₹ 18,000", "Amount Overdue", "₹ 0", "Date Opened / Disbursed", "10/01/2020",
+    ].join("\n");
+    const response = await reportPost(uploadRequest(makePdf([visualText])));
+    const result = await response.json();
+    expect(response.status).toBe(201);
+    expect(result.reportId).toBe(oldReport._id);
+    expect(result.report.score).not.toBeNull();
+    expect(result.report.accounts).toHaveLength(1);
+    expect(result.report.profile.monthlySurplus).toBe(5000);
+    expect(replaceOneMock.mock.calls[0][1].parserVersion).toBe(REPORT_MAPPER_VERSION);
   });
 });

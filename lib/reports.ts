@@ -11,7 +11,7 @@ export type AnalysisSnapshot = Pick<ReportAnalysis, "factors" | "findingsHash"> 
   actions: Action[];
 };
 export type ReportPayload = { report: Report; analysis?: AnalysisSnapshot };
-export type ReportState = ReportPayload & { contentHash?: string };
+export type ReportState = ReportPayload & { contentHash?: string; parserVersion?: number };
 
 type ReportDocument = {
   _id: string;
@@ -20,6 +20,7 @@ type ReportDocument = {
   createdAt: string;
   updatedAt: string;
   contentHash?: string;
+  parserVersion?: number;
   encrypted?: EncryptedValue;
 };
 
@@ -34,11 +35,11 @@ export async function getReportState(reportId: string): Promise<ReportState | un
       const payload = decryptJson<ReportPayload>(document.encrypted);
       const parsed = ReportSchema.safeParse(payload.report);
       if (!parsed.success) return undefined;
-      return { ...payload, report: parsed.data, contentHash: document.contentHash };
+      return { ...payload, report: parsed.data, contentHash: document.contentHash, parserVersion: document.parserVersion };
     }
     // Read legacy plaintext documents once so an existing local demo can be re-saved encrypted.
     const legacy = ReportSchema.safeParse(document);
-    return legacy.success ? { report: legacy.data, contentHash: document.contentHash } : undefined;
+    return legacy.success ? { report: legacy.data, contentHash: document.contentHash, parserVersion: document.parserVersion } : undefined;
   } catch {
     return undefined;
   }
@@ -58,6 +59,7 @@ export async function saveReportState(state: ReportState): Promise<void> {
     createdAt: report.createdAt,
     updatedAt: new Date().toISOString(),
     ...(state.contentHash ? { contentHash: state.contentHash } : {}),
+    ...(state.parserVersion !== undefined ? { parserVersion: state.parserVersion } : {}),
     encrypted: encryptJson({ report, ...(state.analysis ? { analysis: state.analysis } : {}) }),
   };
   await db.collection<ReportDocument>("reports").replaceOne({ _id: report._id }, document, { upsert: true });

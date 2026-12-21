@@ -38,3 +38,4 @@
 
 - Add a process-local fixed-window API limiter with stricter limits on report upload and AI draft routes. This provides a small demo guard without introducing a Redis dependency; a public multi-instance deployment needs a shared limiter.
 - Public deployment is deferred because no hosting target or deployment credentials are configured. The app also has no account authentication, so public use with real reports requires per-user authorization first.
+- Keep `pdf-parse` external to the Next.js server bundle because its bundled module initialization fails in the development route. Version the deterministic mapper so duplicate uploads are reprocessed after parser improvements while retaining the same report ID and optional profile inputs.

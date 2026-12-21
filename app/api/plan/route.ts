@@ -11,14 +11,21 @@ const RequestSchema = z.object({ reportId: z.string().min(1), monthlySurplus: z.
 
 function eventStream(initial: unknown, final: Promise<unknown>): Response {
   const encoder = new TextEncoder();
+  let cancelled = false;
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
       controller.enqueue(encoder.encode(`data: ${JSON.stringify(initial)}\n\n`));
       void final.then(
-        (payload) => controller.enqueue(encoder.encode(`data: ${JSON.stringify(payload)}\n\n`)),
+        (payload) => { if (!cancelled) controller.enqueue(encoder.encode(`data: ${JSON.stringify(payload)}\n\n`)); },
         () => undefined,
-      ).finally(() => controller.close());
+      ).finally(() => {
+        if (!cancelled) {
+          cancelled = true;
+          controller.close();
+        }
+      });
     },
+    cancel() { cancelled = true; },
   });
   return new Response(stream, {
     headers: {

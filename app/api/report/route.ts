@@ -3,9 +3,9 @@ import { z } from "zod";
 import { getDb } from "../../../lib/db";
 import { ensureDatabaseIndexes } from "../../../lib/dbIndexes";
 import { recoverAccountsWithAI } from "../../../lib/parse/aiFallback";
-import { mapReportText } from "../../../lib/parse/mapper";
+import { mapReportText, REPORT_MAPPER_VERSION } from "../../../lib/parse/mapper";
 import { extractPdfText, MAX_PDF_BYTES, PdfInputError } from "../../../lib/parse/pdf";
-import { getReportState, saveReportState } from "../../../lib/reports";
+import { getReportState, saveReportState, type ReportState } from "../../../lib/reports";
 import { ReportSchema } from "../../../lib/schema";
 import { rateLimit } from "../../../lib/rateLimit";
 
@@ -55,10 +55,13 @@ export async function POST(request: Request) {
     const contentHash = createHash("sha256").update(bytes).digest("hex");
     const db = await getDb();
     await ensureDatabaseIndexes(db);
+    let existingState: ReportState | undefined;
     const duplicate = await db.collection("reports").findOne({ contentHash }, { projection: { _id: 1 } });
     if (duplicate && typeof duplicate._id === "string") {
-      const existing = await getReportState(duplicate._id);
-      if (existing) return Response.json({ reportId: existing.report._id, report: existing.report, parseWarnings: existing.report.parseWarnings ?? [], duplicate: true });
+      existingState = await getReportState(duplicate._id);
+      if (existingState?.parserVersion === REPORT_MAPPER_VERSION) {
+        return Response.json({ reportId: existingState.report._id, report: existingState.report, parseWarnings: existingState.report.parseWarnings ?? [], duplicate: true });
+      }
     }
     const extracted = await extractPdfText(bytes);
     const mapped = mapReportText(extracted.text);
@@ -72,8 +75,24 @@ export async function POST(request: Request) {
         parseWarnings.push("Account details were recovered from the masked report text with AI. Please review them.");
       }
     }
+    if (existingState) {
+      report = {
+        ...report,
+        _id: existingState.report._id,
+        userId: existingState.report.userId,
+        createdAt: existingState.report.createdAt,
+        profile: {
+          ...report.profile,
+          monthlyNetIncome: existingState.report.profile.monthlyNetIncome,
+          additionalMonthlyEmis: existingState.report.profile.additionalMonthlyEmis,
+          monthlySurplus: existingState.report.profile.monthlySurplus,
+          foirCapPct: existingState.report.profile.foirCapPct,
+          homeLoan: existingState.report.profile.homeLoan,
+        },
+      };
+    }
     report = ReportSchema.parse({ ...report, parseWarnings });
-    await saveReportState({ report, contentHash });
+    await saveReportState({ report, contentHash, parserVersion: REPORT_MAPPER_VERSION });
     return Response.json({ reportId: report._id, report, parseWarnings }, { status: 201 });
   } catch (error) {
     if (error instanceof PdfInputError) {
@@ -102,6 +121,6 @@ async function updateProfile(request: Request) {
   const state = await getReportState(wrapper.data.reportId);
   if (!state || state.report.source !== "pdf") return Response.json({ error: { code: "REPORT_NOT_FOUND", message: "We could not find this uploaded report." } }, { status: 404 });
   const updated = ReportSchema.parse({ ...state.report, profile: { ...state.report.profile, ...wrapper.data.profile } });
-  await saveReportState({ report: updated, contentHash: state.contentHash });
+  await saveReportState({ ...state, report: updated });
   return Response.json({ reportId: updated._id, report: updated, parseWarnings: updated.parseWarnings ?? [] });
 }
