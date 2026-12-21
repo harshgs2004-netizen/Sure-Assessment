@@ -17,6 +17,8 @@ export const ProfileSchema = z.object({
   dob: isoDate.optional(),
   panMasked: z.string().optional(),
   monthlyNetIncome: amount.optional(),
+  additionalMonthlyEmis: amount.optional(),
+  monthlySurplus: amount.optional(),
   foirCapPct: z.number().positive().max(100).optional(),
   homeLoan: HomeLoanContextSchema.optional(),
 });
@@ -63,6 +65,7 @@ export const ReportSchema = z.object({
   accounts: z.array(AccountSchema),
   enquiries: z.array(EnquirySchema),
   createdAt: z.iso.datetime(),
+  parseWarnings: z.array(z.string()).optional(),
 });
 
 export const FindingSchema = z.object({

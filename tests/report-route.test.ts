@@ -1,0 +1,78 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { POST as reportPost } from "../app/api/report/route";
+import { makePdf } from "./helpers/pdf";
+
+const { getDbMock, insertOneMock, findOneMock, updateOneMock } = vi.hoisted(() => ({
+  getDbMock: vi.fn(),
+  insertOneMock: vi.fn(),
+  findOneMock: vi.fn(),
+  updateOneMock: vi.fn(),
+}));
+vi.mock("../lib/db", () => ({ getDb: getDbMock }));
+
+beforeEach(() => {
+  getDbMock.mockReset();
+  insertOneMock.mockReset();
+  findOneMock.mockReset();
+  updateOneMock.mockReset();
+  getDbMock.mockResolvedValue({ collection: () => ({ insertOne: insertOneMock, findOne: findOneMock, updateOne: updateOneMock }) });
+});
+
+const reportText = [
+  "TRANSUNION CIBIL CREDIT REPORT", "Name: Sample Borrower", "Report Date: 15/05/2026", "CIBIL Score: 720",
+  "Account Type: Credit Card", "Member Name: Sample Bank", "Account Number: 123456789012", "Date Opened: 10/01/2020",
+  "Current Balance: INR 18,000", "Credit Limit: INR 100,000", "Amount Overdue: INR 0", "Account Status: Active",
+  "Enquiry Date: 10/04/2026", "Lender: Example Bank", "Purpose: Credit card application",
+].join("\n");
+
+function uploadRequest(bytes: Uint8Array, name = "sample.pdf", type = "application/pdf") {
+  const form = new FormData();
+  form.set("file", new File([Uint8Array.from(bytes).buffer], name, { type }));
+  return new Request("http://local/api/report", { method: "POST", body: form });
+}
+
+describe("POST /api/report", () => {
+  it("parses, validates, and stores a PDF report without storing the source file", async () => {
+    const testPdf = makePdf([reportText]);
+    const response = await reportPost(uploadRequest(testPdf));
+    const result = await response.json();
+    expect(response.status).toBe(201);
+    expect(result.reportId).toBeTruthy();
+    expect(result.report.accounts).toHaveLength(1);
+    expect(insertOneMock).toHaveBeenCalledOnce();
+    expect(insertOneMock.mock.calls[0][0]).not.toHaveProperty("file");
+    expect(insertOneMock.mock.calls[0][0]).not.toHaveProperty("pdfBytes");
+  });
+
+  it("rejects wrong file types, files over the size limit, and overlong reports", async () => {
+    const wrong = await reportPost(uploadRequest(makePdf([reportText]), "notes.txt", "text/plain"));
+    expect(wrong.status).toBe(415);
+
+    const tooLarge = uploadRequest(new Uint8Array(10 * 1024 * 1024 + 1));
+    expect((await reportPost(tooLarge)).status).toBe(413);
+
+    const tooManyPages = await reportPost(uploadRequest(makePdf(Array.from({ length: 31 }, () => "page"))));
+    expect(tooManyPages.status).toBe(413);
+  });
+
+  it("rejects truncated PDFs with a clear parse error", async () => {
+    const response = await reportPost(uploadRequest(new Uint8Array(Buffer.from("%PDF-1.4\n1 0 obj << >>\nendobj"))));
+    expect(response.status).toBe(422);
+    expect((await response.json()).error.code).toBe("INVALID_PDF");
+  });
+
+  it("saves optional income, EMI, surplus, and home loan inputs", async () => {
+    const report = {
+      _id: "report-sample", userId: "anonymous", source: "pdf", bureau: "CIBIL", reportDate: "2026-05-15", score: 720,
+      profile: { name: "Sample Borrower" }, accounts: [], enquiries: [], createdAt: new Date().toISOString(), parseWarnings: [],
+    };
+    findOneMock.mockResolvedValue(report);
+    const response = await reportPost(new Request("http://local/api/report", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reportId: report._id, profile: { monthlyNetIncome: 80000, additionalMonthlyEmis: 10000, monthlySurplus: 6000, homeLoan: { kind: "planned", amount: 5000000, tenureMonths: 240 } } }),
+    }));
+    expect(response.status).toBe(200);
+    const update = updateOneMock.mock.calls[0][1].$set.profile;
+    expect(update).toMatchObject({ monthlyNetIncome: 80000, additionalMonthlyEmis: 10000, monthlySurplus: 6000, homeLoan: { kind: "planned", amount: 5000000, tenureMonths: 240 } });
+  });
+});

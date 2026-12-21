@@ -80,6 +80,13 @@ describe("obligation aggregation", () => {
     expect(result.estimatedLoanEmis).toBe(2000);
     expect(result.total).toBe(2000);
   });
+
+  it("includes additional EMIs entered after an upload", () => {
+    const rohan = loadPersonas().rohan;
+    const result = aggregateObligations(rohan.accounts, undefined, 12500);
+    expect(result.additionalMonthlyEmis).toBe(12500);
+    expect(result.total).toBe(51500);
+  });
 });
 
 describe("illustrative rate bands", () => {

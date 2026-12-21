@@ -30,6 +30,7 @@ export function FoirCard({ finance, report }: { finance: FinanceSummary; report:
             <Metric label="Remaining EMI capacity" value={formatInr(finance.capacity ?? 0)} />
             <Metric label="Estimated eligible loan" value={finance.eligibleLoan === null ? "Add loan tenure" : formatInr(finance.eligibleLoan)} />
           </div>
+          {finance.obligations?.additionalMonthlyEmis ? <p className="mt-3 text-xs text-ink-600">Includes {formatInr(finance.obligations.additionalMonthlyEmis)} in other monthly EMIs you entered.</p> : null}
           <div className="mt-4 flex flex-wrap items-center gap-3 rounded-control bg-surface-soft p-4">
             <span className={`rounded-full px-3 py-1 text-sm font-medium ${finance.foirStatus ? statusStyle[finance.foirStatus] : "bg-surface-soft text-ink-600"}`}>{finance.foirStatus === "over_cap" ? "Over the cap" : finance.foirStatus === "tight" ? "Tight" : finance.foirStatus === "comfortable" ? "Comfortable" : "Not available"}</span>
             <span className="text-sm text-ink-800">FOIR: {finance.foir === null ? "Not available" : formatPct(finance.foir * 100)} · planning cap {report.profile.foirCapPct ?? 50}%</span>

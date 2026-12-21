@@ -21,3 +21,8 @@
 ## Phase 7
 
 - A dispute's sent date and completed action are tracked in the current dashboard session. Cross-reload persistence is left to Phase 9, which owns action status and derived-record persistence.
+
+## Phase 8
+
+- Use synthetic CIBIL-style PDF fixtures for parser checks because no real sample report was provided and the project rules prohibit committing personal credit data. Real-report mapping accuracy remains unmeasured until a safe sample is supplied.
+- The original PDF is processed in memory and discarded. Parsed fields are stored in MongoDB for dashboard use; the consent text says self-service deletion is not available yet, with that control scheduled for Phase 9.

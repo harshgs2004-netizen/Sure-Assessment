@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { analyseReport } from "../../../lib/analyse";
-import { getPersona } from "../../../lib/personas";
+import { getReport } from "../../../lib/reports";
 
 const RequestSchema = z.object({
   reportId: z.string().min(1),
@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return Response.json({ error: { code: "INVALID_REQUEST", message: "A valid reportId is required." } }, { status: 400 });
   }
-  const report = getPersona(parsed.data.reportId);
+  const report = await getReport(parsed.data.reportId);
   if (!report) {
     return Response.json({ error: { code: "REPORT_NOT_FOUND", message: "We could not find this report." } }, { status: 404 });
   }

@@ -12,11 +12,13 @@ async function seed() {
     await collection.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
     for (const report of Object.values(loadPersonas())) {
-      const analysis = analyseReport(report);
+      const surplus = report.profile.monthlySurplus;
+      const analysis = analyseReport(report, surplus);
       const hash = makeCacheHash({
         mode: "plan",
         findings: analysis.findings,
         finance: analysis.finance,
+        surplus,
         promptVersion: PROMPT_VERSION,
       });
       const cached = await collection.findOne({ hash, mode: "plan", expiresAt: { $gt: new Date() } });
@@ -24,7 +26,7 @@ async function seed() {
         process.stdout.write(`Seeded ${report._id} plan (cached).\n`);
         continue;
       }
-      const output = await generatePlanWithFallback(analysis.actions, report);
+      const output = await generatePlanWithFallback(analysis.actions, report, surplus);
       const now = new Date();
       await collection.updateOne(
         { hash, mode: "plan" },

@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ArrowRight, FileUp, ShieldCheck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { loadPersonas } from "@/lib/personas";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
+import { UploadReport } from "@/components/UploadReport";
 
 const personaCopy: Record<string, { situation: string; lesson: string }> = {
   rohan: { situation: "Score 662, high card use, two missed EMIs", lesson: "See how paying down a card can change the picture." },
@@ -39,17 +40,7 @@ export default function StartPage() {
             );
           })}
         </div>
-        <section id="upload" className="mt-10 rounded-card border border-line bg-white p-5 sm:p-7">
-          <div className="flex gap-4">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand"><FileUp size={20} aria-hidden="true" /></div>
-            <div className="max-w-2xl">
-              <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">Optional</p>
-              <h2 className="mt-1 text-xl font-semibold text-ink-950">Upload a credit report</h2>
-              <p className="mt-2 text-sm leading-6 text-ink-600">PDF upload and consent handling are being added after the sample-profile flow. You can explore the full analysis with a sample above.</p>
-              <div className="mt-4 inline-flex items-center gap-2 text-xs text-ink-600"><ShieldCheck size={15} aria-hidden="true" /> Personal data is not needed to try a sample.</div>
-            </div>
-          </div>
-        </section>
+        <UploadReport />
       </main>
       <SiteFooter />
     </div>

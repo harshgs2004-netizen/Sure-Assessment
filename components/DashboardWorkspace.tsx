@@ -25,15 +25,17 @@ export function DashboardWorkspace({ analysis }: { analysis: ReportAnalysis }) {
   const [aiIssues, setAiIssues] = useState<SuspectedIssues>();
   const [disputeFinding, setDisputeFinding] = useState<Finding>();
   const [repriceOpen, setRepriceOpen] = useState(false);
+  const [warningsDismissed, setWarningsDismissed] = useState(false);
   const [statuses, setStatuses] = useState<Record<string, Action["status"]>>(
     Object.fromEntries(analysis.actions.map((action) => [action.id, action.status])),
   );
   const actions = useMemo(() =>
-    rankActions(analysis.report, undefined, responses).map((action) => ({
+    rankActions(analysis.report, analysis.report.profile.monthlySurplus, responses).map((action) => ({
       ...action,
       status: statuses[action.id] ?? "todo",
     })), [analysis.report, responses, statuses]);
   const showReprice = actions.some((action) => action.type === "REPRICE_REQUEST");
+  const reportAgeDays = Math.floor((Date.now() - new Date(`${analysis.report.reportDate}T00:00:00Z`).getTime()) / 86400000);
 
   useEffect(() => {
     let current = true;
@@ -41,7 +43,7 @@ export function DashboardWorkspace({ analysis }: { analysis: ReportAnalysis }) {
     const planRequest = fetch("/api/plan", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reportId }),
+      body: JSON.stringify({ reportId, monthlySurplus: analysis.report.profile.monthlySurplus }),
     }).then(async (response) => {
       if (!response.ok || !response.body) throw new Error("Plan wording unavailable");
       const reader = response.body.getReader();
@@ -102,6 +104,8 @@ export function DashboardWorkspace({ analysis }: { analysis: ReportAnalysis }) {
     <div className="min-h-screen bg-surface-soft">
       <SiteHeader source={`Sample profile: ${analysis.report.profile.name.replace(" (sample)", "")}`} />
       <main className="mx-auto max-w-[1200px] px-5 py-6 sm:px-8 sm:py-8">
+        {!warningsDismissed && analysis.report.parseWarnings?.length ? <section aria-label="Report parsing notes" className="mb-5 rounded-card border border-attention bg-attention-soft p-4"><div className="flex items-start justify-between gap-4"><div><h2 className="font-semibold text-ink-950">Review estimated or missing fields</h2><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink-700">{analysis.report.parseWarnings.map((warning, index) => <li key={`${index}-${warning}`}>{warning}</li>)}</ul></div><button type="button" onClick={() => setWarningsDismissed(true)} className="rounded-control px-2 py-1 text-sm font-medium text-brand">Dismiss</button></div></section> : null}
+        {analysis.report.source === "pdf" && reportAgeDays > 90 ? <p className="mb-5 rounded-control bg-attention-soft p-3 text-sm text-ink-700">This report is more than 90 days old. A newer report may reflect a different credit profile.</p> : null}
         <div className="mb-5 flex items-center justify-between gap-3">
           <a href="/start" className="text-sm font-medium text-brand">← All sample profiles</a>
           <a href="#snapshot" className="inline-flex items-center gap-1 text-xs text-ink-600"><ArrowUp size={14} aria-hidden="true" /> Back to top</a>

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { analyseReport } from "../../../../lib/analyse";
 import { getDb } from "../../../../lib/db";
-import { getPersona } from "../../../../lib/personas";
+import { getReport } from "../../../../lib/reports";
 
 const RequestSchema = z.object({
   reportId: z.string().min(1),
@@ -18,7 +18,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   const parsed = RequestSchema.safeParse(body);
   if (!parsed.success) return Response.json({ error: { code: "INVALID_REQUEST", message: "Choose a valid response." } }, { status: 400 });
   const { id } = await context.params;
-  const report = getPersona(parsed.data.reportId);
+  const report = await getReport(parsed.data.reportId);
   if (!report) return Response.json({ error: { code: "REPORT_NOT_FOUND", message: "We could not find this report." } }, { status: 404 });
   const finding = analyseReport(report).findings.find((item) => item.id === id && item.confidence === "possible");
   if (!finding) return Response.json({ error: { code: "FINDING_NOT_FOUND", message: "We could not find this possible report issue." } }, { status: 404 });

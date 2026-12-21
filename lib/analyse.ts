@@ -40,7 +40,7 @@ export function analyseReport(
     userResponse: findingResponses[finding.id] ?? finding.userResponse,
   }));
   const income = report.profile.monthlyNetIncome;
-  const obligations = income === undefined ? null : aggregateObligations(report.accounts);
+  const obligations = income === undefined ? null : aggregateObligations(report.accounts, undefined, report.profile.additionalMonthlyEmis ?? 0);
   const calculatedFoir = income === undefined || !obligations ? null : computeFoir(obligations.total, income);
   const foir = calculatedFoir !== null && Number.isFinite(calculatedFoir) ? calculatedFoir : null;
   const capPct = report.profile.foirCapPct ?? 50;
@@ -93,7 +93,7 @@ export function analyseReport(
     scoreValue,
     reprice,
   };
-  const actions = rankActions(report, monthlySurplus, findingResponses);
+  const actions = rankActions(report, monthlySurplus ?? report.profile.monthlySurplus, findingResponses);
   const findingsHash = createHash("sha256").update(JSON.stringify(findings)).digest("hex");
   return { report, factors: rules.factors, findings, finance, actions, findingsHash };
 }

@@ -8,6 +8,7 @@ export type ObligationBreakdown = {
   loanEmis: number;
   estimatedLoanEmis: number;
   cardMinimumDues: number;
+  additionalMonthlyEmis: number;
   total: number;
 };
 
@@ -34,8 +35,10 @@ export function clearingGain(emiCleared: number, ratePct: number, months: number
 export function aggregateObligations(
   accounts: Account[],
   cardMinDuePct = CARD_MIN_DUE_PCT,
+  additionalMonthlyEmis = 0,
 ): ObligationBreakdown {
   if (cardMinDuePct < 0) throw new RangeError("Card minimum due percentage must be non-negative.");
+  if (!Number.isFinite(additionalMonthlyEmis) || additionalMonthlyEmis < 0) throw new RangeError("Additional monthly EMIs must be non-negative.");
 
   let loanEmis = 0;
   let estimatedLoanEmis = 0;
@@ -57,7 +60,8 @@ export function aggregateObligations(
     loanEmis,
     estimatedLoanEmis,
     cardMinimumDues,
-    total: loanEmis + estimatedLoanEmis + cardMinimumDues,
+    additionalMonthlyEmis,
+    total: loanEmis + estimatedLoanEmis + cardMinimumDues + additionalMonthlyEmis,
   };
 }
 
