@@ -1,8 +1,8 @@
 import type { Account } from "../schema";
 import { principalFromEmi } from "./emi";
+import { CARD_MIN_DUE_PCT, LOAN_EMI_ESTIMATE_PCT } from "../actions/config";
 
-export const CARD_MIN_DUE_PCT = 5;
-export const LOAN_EMI_ESTIMATE_PCT = 2;
+export { CARD_MIN_DUE_PCT, LOAN_EMI_ESTIMATE_PCT };
 
 export type ObligationBreakdown = {
   loanEmis: number;

@@ -68,10 +68,10 @@ describe("obligation aggregation", () => {
   it("uses loan EMIs, estimates missing EMIs, and adds card minimum dues", () => {
     const rohan = loadPersonas().rohan;
     const result = aggregateObligations(rohan.accounts);
-    expect(result.loanEmis).toBe(14000);
+    expect(result.loanEmis).toBe(30000);
     expect(result.cardMinimumDues).toBe(9000);
     expect(result.estimatedLoanEmis).toBe(0);
-    expect(result.total).toBe(23000);
+    expect(result.total).toBe(39000);
   });
 
   it("estimates 2% of an active loan balance when its EMI is missing", () => {

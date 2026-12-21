@@ -54,6 +54,17 @@
         { "month": "2026-06", "dpd": 0 }, { "month": "2026-07", "dpd": 60 }, { "month": "2026-08", "dpd": 0 },
         { "month": "2026-09", "dpd": 0 }, { "month": "2026-10", "dpd": 0 }, { "month": "2026-11", "dpd": 0 }
       ]
+    },
+    {
+      "id": "rohan-personal-loan", "lender": "Union Crest Bank", "type": "PERSONAL_LOAN", "secured": false,
+      "openedOn": "2025-10-12", "sanctionedAmount": 400000, "currentBalance": 275000, "overdueAmount": 0,
+      "emiAmount": 16000, "status": "ACTIVE", "accountNumberMasked": "LOAN-XXXX-6148",
+      "paymentHistory": [
+        { "month": "2025-12", "dpd": 0 }, { "month": "2026-01", "dpd": 0 }, { "month": "2026-02", "dpd": 0 },
+        { "month": "2026-03", "dpd": 0 }, { "month": "2026-04", "dpd": 0 }, { "month": "2026-05", "dpd": 0 },
+        { "month": "2026-06", "dpd": 0 }, { "month": "2026-07", "dpd": 0 }, { "month": "2026-08", "dpd": 0 },
+        { "month": "2026-09", "dpd": 0 }, { "month": "2026-10", "dpd": 0 }, { "month": "2026-11", "dpd": 0 }
+      ]
     }
   ],
   "enquiries": [
