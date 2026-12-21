@@ -13,7 +13,7 @@ const mongoGlobal = globalThis as MongoGlobal;
 export function getMongoClient(): Promise<MongoClient> {
   if (!uri) throw new Error("MONGODB_URI is not configured.");
   if (!mongoGlobal._mongoClientPromise) {
-    const client = new MongoClient(uri);
+    const client = new MongoClient(uri, { serverSelectionTimeoutMS: 4000, connectTimeoutMS: 4000 });
     mongoGlobal._mongoClientPromise = client.connect();
   }
   return mongoGlobal._mongoClientPromise;

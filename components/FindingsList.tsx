@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CircleHelp, Flag, TriangleAlert } from "lucide-react";
 import type { Finding } from "@/lib/schema";
+import type { SuspectedIssues } from "@/lib/ai/validate";
 import { formatInr } from "@/lib/format";
 import { SectionHeading } from "./SiteChrome";
 
@@ -22,10 +23,11 @@ const statusClass: Record<Finding["severity"], string> = {
   info: "bg-surface-soft text-ink-600",
 };
 
-export function FindingsList({ findings, responses, onResponse }: {
+export function FindingsList({ findings, responses, onResponse, suspectedIssues = [] }: {
   findings: Finding[];
   responses: Record<string, Finding["userResponse"]>;
   onResponse: (findingId: string, response: Finding["userResponse"]) => void;
+  suspectedIssues?: SuspectedIssues["suspected_issues"];
 }) {
   const possible = findings.filter((finding) => finding.confidence === "possible");
   const certain = findings.filter((finding) => finding.confidence === "certain");
@@ -38,7 +40,7 @@ export function FindingsList({ findings, responses, onResponse }: {
       {possible.length ? (
         <div className="space-y-3">
           <h3 className="text-sm font-semibold text-ink-950">Please confirm</h3>
-          {possible.map((finding) => <FindingCard key={finding.id} finding={finding} response={responses[finding.id] ?? finding.userResponse} onResponse={onResponse} />)}
+          {possible.map((finding) => <FindingCard key={finding.id} finding={finding} aiIssue={suspectedIssues.find((issue) => issue.findingId === finding.id)} response={responses[finding.id] ?? finding.userResponse} onResponse={onResponse} />)}
         </div>
       ) : null}
       {certain.length ? (
@@ -65,8 +67,9 @@ function evidenceLine(evidence: Finding["evidence"]): string {
   return Object.entries(evidence).map(([key, value]) => `${key}: ${String(value)}`).join(" · ");
 }
 
-function FindingCard({ finding, response, onResponse }: {
+function FindingCard({ finding, aiIssue, response, onResponse }: {
   finding: Finding;
+  aiIssue?: SuspectedIssues["suspected_issues"][number];
   response?: Finding["userResponse"];
   onResponse: (findingId: string, response: Finding["userResponse"]) => void;
 }) {
@@ -84,10 +87,10 @@ function FindingCard({ finding, response, onResponse }: {
           <h4 className="mt-2 font-semibold text-ink-950">{finding.title}</h4>
           <p className="mt-1 text-sm text-ink-600">{evidenceLine(finding.evidence)}</p>
           <button type="button" onClick={() => setWhyOpen(!whyOpen)} aria-expanded={whyOpen} className="mt-2 min-h-9 text-sm font-medium text-brand">Why it matters {whyOpen ? "−" : "+"}</button>
-          {whyOpen ? <p className="mb-2 max-w-2xl text-sm leading-6 text-ink-600">This finding comes from the account or report values shown above. Review the details with your lender or bureau if something does not look right.</p> : null}
+          {whyOpen ? <p className="mb-2 max-w-2xl text-sm leading-6 text-ink-600">{aiIssue?.reason ?? "This finding comes from the account or report values shown above. Review the details with your lender or bureau if something does not look right."}</p> : null}
           {isPossible ? (
             <div className="mt-3 border-t border-line pt-3">
-              <p className="text-sm font-medium text-ink-800">Do you recognise this account information?</p>
+              <p className="text-sm font-medium text-ink-800">{aiIssue?.questionForUser ?? "Do you recognise this account information?"}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <ResponseButton label="Yes, it is mine" selected={response === "recognised"} onClick={() => onResponse(finding.id, "recognised")} />
                 <ResponseButton label="No, something is wrong" selected={response === "not_recognised"} onClick={() => onResponse(finding.id, "not_recognised")} />

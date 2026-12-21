@@ -10,3 +10,10 @@
 
 - For an active loan missing `emiAmount`, estimate its monthly EMI as 2% of the current balance. This is a simple placeholder because the report model contains no rate or remaining tenure for that account; keep the value visibly described as estimated when it reaches the UI.
 - The Phase 3 persona acceptance criteria require Rohan's FOIR to be tight or high, while the originally listed car EMI and card minimum dues produce a comfortable ratio. Added a synthetic ₹16,000 personal-loan EMI to preserve the specified ₹90,000 income and ₹14,000 car EMI while making that expected FOIR state true.
+
+## Phase 6
+
+- Use Next.js Webpack mode for development and production builds on this Windows workspace. Turbopack cannot create the junction it needs while tracing pnpm's MongoDB package link, so the default build fails with an access-denied error.
+- Keep Google's fixed credit knowledge reference at the start of every Gemini prompt. Gemini 2.5 handles implicit prompt-prefix caching automatically; the short reference is below the explicit cache size floor, so a separate provider cache object would add setup without caching this content. Generated plan and issue output still use the app's SHA-256 MongoDB cache.
+- Stream a deterministic plan immediately, followed by a complete validated Gemini plan if available. The model response is buffered and validated server-side before any model-authored wording is sent to the browser.
+- Use `gemini-3.5-flash-lite` as the fast and strong default after live validation: the supplied key returned 404 for `gemini-2.5-flash` and generated text successfully with `gemini-3.5-flash-lite`.

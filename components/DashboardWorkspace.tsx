@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowUp } from "lucide-react";
 import type { ReportAnalysis } from "@/lib/analyse";
 import { rankActions } from "@/lib/actions/rank";
 import type { Action, Finding } from "@/lib/schema";
+import type { PlanResponse, SuspectedIssues } from "@/lib/ai/validate";
 import { ActionPlan } from "./ActionPlan";
 import { FactorStrip } from "./FactorStrip";
 import { FindingsList } from "./FindingsList";
@@ -19,6 +20,8 @@ import { SiteFooter, SiteHeader } from "./SiteChrome";
 
 export function DashboardWorkspace({ analysis }: { analysis: ReportAnalysis }) {
   const [responses, setResponses] = useState<Record<string, Finding["userResponse"]>>({});
+  const [aiPlan, setAiPlan] = useState<PlanResponse>();
+  const [aiIssues, setAiIssues] = useState<SuspectedIssues>();
   const [statuses, setStatuses] = useState<Record<string, Action["status"]>>(
     Object.fromEntries(analysis.actions.map((action) => [action.id, action.status])),
   );
@@ -28,6 +31,51 @@ export function DashboardWorkspace({ analysis }: { analysis: ReportAnalysis }) {
       status: statuses[action.id] ?? "todo",
     })), [analysis.report, responses, statuses]);
   const showReprice = actions.some((action) => action.type === "REPRICE_REQUEST");
+
+  useEffect(() => {
+    let current = true;
+    const reportId = analysis.report._id.replace(/^persona-/, "");
+    const planRequest = fetch("/api/plan", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reportId }),
+    }).then(async (response) => {
+      if (!response.ok || !response.body) throw new Error("Plan wording unavailable");
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        buffer += decoder.decode(value, { stream: !done });
+        const lines = buffer.split(/\r?\n/);
+        buffer = lines.pop() ?? "";
+        for (const line of lines) {
+          if (line.startsWith("data: ")) {
+            const plan = JSON.parse(line.slice(6)) as PlanResponse & { source?: string };
+            if (current) setAiPlan(plan);
+          }
+        }
+        if (done) break;
+      }
+    });
+    const issuesRequest = fetch("/api/issues", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reportId }),
+    }).then(async (response) => {
+      if (!response.ok) throw new Error("Issue wording unavailable");
+      return await response.json() as SuspectedIssues & { source?: string };
+    });
+    void planRequest.catch(() => {
+      // The deterministic dashboard remains usable when model wording is unavailable.
+    });
+    void issuesRequest.then((issues) => {
+      if (current) setAiIssues(issues);
+    }).catch(() => {
+      // The deterministic dashboard remains usable when model wording is unavailable.
+    });
+    return () => { current = false; };
+  }, [analysis.report._id]);
 
   function updateStatus(id: string, status: Action["status"]) {
     setStatuses((current) => ({ ...current, [id]: status }));
@@ -50,9 +98,9 @@ export function DashboardWorkspace({ analysis }: { analysis: ReportAnalysis }) {
           <SectionNav showReprice={showReprice} />
           <div className="min-w-0 space-y-10 sm:space-y-12">
             <div><ScoreSnapshot analysis={{ ...analysis, actions }} /><FactorStrip factors={analysis.factors} /></div>
-            <ActionPlan analysis={analysis} actions={actions} onStatusChange={updateStatus} />
+            <ActionPlan analysis={analysis} actions={actions} onStatusChange={updateStatus} wording={aiPlan} />
             <LoanValueCard finance={analysis.finance} report={analysis.report} />
-            <FindingsList findings={analysis.findings} responses={responses} onResponse={respond} />
+            <FindingsList findings={analysis.findings} responses={responses} onResponse={respond} suspectedIssues={aiIssues?.suspected_issues} />
             <Simulator report={analysis.report} />
             <FoirCard finance={analysis.finance} report={analysis.report} />
             <RepriceCard finance={analysis.finance} report={analysis.report} relevant={showReprice} />

@@ -1,0 +1,60 @@
+import { z } from "zod";
+import { analyseReport } from "../../../lib/analyse";
+import { readCache, makeCacheHash, writeCache } from "../../../lib/ai/cache";
+import { generatePlanWithFallback } from "../../../lib/ai/plan";
+import { PROMPT_VERSION } from "../../../lib/ai/prompts";
+import { getPersona } from "../../../lib/personas";
+import { templatePlan } from "../../../lib/actions/template";
+
+const RequestSchema = z.object({ reportId: z.string().min(1), monthlySurplus: z.number().positive().optional() });
+
+function eventStream(initial: unknown, final: Promise<unknown>): Response {
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(encoder.encode(`data: ${JSON.stringify(initial)}\n\n`));
+      void final.then(
+        (payload) => controller.enqueue(encoder.encode(`data: ${JSON.stringify(payload)}\n\n`)),
+        () => undefined,
+      ).finally(() => controller.close());
+    },
+  });
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
+      Connection: "keep-alive",
+    },
+  });
+}
+
+export async function POST(request: Request) {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: { code: "INVALID_JSON", message: "Send a JSON request body." } }, { status: 400 });
+  }
+  const parsed = RequestSchema.safeParse(body);
+  if (!parsed.success) return Response.json({ error: { code: "INVALID_REQUEST", message: "A valid reportId is required." } }, { status: 400 });
+  const report = getPersona(parsed.data.reportId);
+  if (!report) return Response.json({ error: { code: "REPORT_NOT_FOUND", message: "We could not find this report." } }, { status: 404 });
+
+  const analysis = analyseReport(report, parsed.data.monthlySurplus);
+  const hash = makeCacheHash({
+    mode: "plan",
+    findings: analysis.findings,
+    finance: analysis.finance,
+    surplus: parsed.data.monthlySurplus,
+    promptVersion: PROMPT_VERSION,
+  });
+  const fallback = { ...templatePlan(analysis.actions, report), source: "template", attempts: 0 };
+  const finalPlan = (async () => {
+    const cached = await readCache(hash, "plan");
+    if (cached) return cached;
+    const plan = await generatePlanWithFallback(analysis.actions, report, parsed.data.monthlySurplus);
+    writeCache(hash, "plan", plan);
+    return plan;
+  })();
+  return eventStream(fallback, finalPlan);
+}
