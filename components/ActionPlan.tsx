@@ -29,9 +29,16 @@ export function ActionPlan({ analysis, actions, onStatusChange, wording }: {
           const expanded = expandedId === action.id;
           const done = action.status === "done";
           const aiWording = interacted[action.id] ? undefined : wording?.plan.find((entry) => entry.actionId === action.id);
-          const title = aiWording?.title ?? item.title;
-          const why = aiWording?.why ?? item.why;
-          const steps = aiWording?.steps ?? item.steps;
+          const account = analysis.report.accounts.find((entry) => entry.id === action.accountId);
+          const repeatedCardLender = action.type === "PAYDOWN" && account?.type === "CREDIT_CARD" && analysis.report.accounts.some((entry) =>
+            entry.id !== account.id &&
+            entry.status === "ACTIVE" &&
+            entry.type === "CREDIT_CARD" &&
+            entry.lender.trim().toLowerCase() === account.lender.trim().toLowerCase(),
+          );
+          const title = repeatedCardLender ? item.title : aiWording?.title ?? item.title;
+          const why = repeatedCardLender ? item.why : aiWording?.why ?? item.why;
+          const steps = repeatedCardLender ? item.steps : aiWording?.steps ?? item.steps;
           const timeframe = aiWording?.timeframe ?? item.timeframe;
           return (
             <article key={action.id} className={`rounded-card border bg-white ${done ? "border-positive" : "border-line"}`}>

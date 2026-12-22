@@ -62,6 +62,30 @@ describe("action candidates and ranking", () => {
     expect(plan.plan[0].actionId).toBe(actions[0].id);
     expect(plan.summary).toContain("estimates");
   });
+
+  it("distinguishes paydown steps for separate cards from the same lender", () => {
+    const firstCard = personas.rohan.accounts.find((account) => account.type === "CREDIT_CARD");
+    expect(firstCard).toBeDefined();
+    const secondCard = { ...firstCard!, id: "same-lender-card-2", accountNumberMasked: "XXXX9876" };
+    const report = { ...personas.rohan, accounts: [...personas.rohan.accounts, secondCard] };
+    const actions = [firstCard!, secondCard].map((account) => ({
+      id: `PAYDOWN-${account.id}`,
+      type: "PAYDOWN" as const,
+      accountId: account.id,
+      params: { payNeeded: 1000, currentUtilisation: 71, newUtilisation: 30, targetUtilisationPct: 30 },
+      scoreImpact: [0, 5] as [number, number],
+      effort: 2 as const,
+      urgency: 2 as const,
+      priority: 1,
+      status: "todo" as const,
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    }));
+    const plan = templatePlan(actions, report).plan;
+    expect(plan[0].title).toContain("ending");
+    expect(plan[1].title).toContain("ending 9876");
+    expect(plan[0].title).not.toBe(plan[1].title);
+    expect(plan[0].why).not.toBe(plan[1].why);
+  });
 });
 
 describe("what-if payment simulator", () => {

@@ -11,10 +11,24 @@ export type TemplatePlanItem = {
 
 export type TemplatePlan = { plan: TemplatePlanItem[]; summary: string };
 
+function accountLabel(account: Report["accounts"][number] | undefined, report: Report): string {
+  if (account?.type !== "CREDIT_CARD") return account?.lender ?? "this account";
+  const sameLenderCards = report.accounts.filter((item) =>
+    item.status === "ACTIVE" &&
+    item.type === "CREDIT_CARD" &&
+    item.lender.trim().toLowerCase() === account.lender.trim().toLowerCase(),
+  );
+  if (sameLenderCards.length < 2) return `${account.lender} card`;
+  const suffix = account.accountNumberMasked.match(/([A-Z0-9]{4})$/i)?.[1];
+  if (suffix) return `${account.lender} card ending ${suffix}`;
+  const entry = sameLenderCards.findIndex((item) => item.id === account.id) + 1;
+  return `${account.lender} card (${entry} of ${sameLenderCards.length})`;
+}
+
 export function templatePlan(actions: Action[], report: Report): TemplatePlan {
   const plan = actions.map((action) => {
     const account = report.accounts.find((item) => item.id === action.accountId);
-    const label = account?.type === "CREDIT_CARD" ? `${account.lender} card` : account?.lender ?? "this account";
+    const label = accountLabel(account, report);
 
     switch (action.type) {
       case "CLEAR_OVERDUE": {
@@ -47,7 +61,7 @@ export function templatePlan(actions: Action[], report: Report): TemplatePlan {
           actionId: action.id,
           title: action.accountId ? `Bring ${label} below 30% use` : "Bring card use below 30% overall",
           why: action.accountId
-            ? `This card is using ${formatPct(Number(action.params.currentUtilisation ?? 0))} of its limit. Paying down the balance can lower that share.`
+            ? `The ${label} is using ${formatPct(Number(action.params.currentUtilisation ?? 0))} of its limit. Paying down the balance can lower that share.`
             : "The combined card balances use a large share of the available limits.",
           steps: [
             `Plan a payment of about ${formatInr(pay)} toward ${label}.`,
