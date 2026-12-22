@@ -100,12 +100,12 @@ export async function POST(request: Request) {
       return Response.json({ error: { code: error.code, message: error.message } }, { status });
     }
     if (error instanceof Error && error.message.includes("APP_ENCRYPTION_KEY")) {
-      return Response.json({ error: { code: "SECURE_STORAGE_UNAVAILABLE", message: "Secure report storage is not configured. Use a sample profile or contact the app administrator." } }, { status: 503 });
+      return Response.json({ error: { code: "SECURE_STORAGE_UNAVAILABLE", message: "Secure report storage is not configured. Please contact the app administrator." } }, { status: 503 });
     }
     if (error instanceof Error && /Mongo|server selection|connection|index/i.test(`${error.name} ${error.message}`)) {
       return Response.json({ error: { code: "STORAGE_UNAVAILABLE", message: "We could not securely save this report. Please try again later." } }, { status: 503 });
     }
-    return Response.json({ error: { code: "REPORT_PROCESSING_FAILED", message: "We could not finish reading this report. Try again or use a sample profile." } }, { status: 422 });
+    return Response.json({ error: { code: "REPORT_PROCESSING_FAILED", message: "We could not finish reading this report. Try again with a text-based credit report PDF." } }, { status: 422 });
   }
 }
 

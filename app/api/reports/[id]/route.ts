@@ -16,6 +16,7 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
     db.collection("findings").deleteMany({ reportId: id }),
     db.collection("actions").deleteMany({ reportId: id }),
     db.collection("disputes").deleteMany({ reportId: id }),
+    db.collection("chat_messages").deleteMany({ reportId: id }),
     cache.updateMany({ reportIds: id }, { $pull: { reportIds: { $eq: id } } }),
   ]);
   for (const entry of linkedCache) await cache.deleteOne({ hash: entry.hash, mode: entry.mode, reportIds: { $size: 0 } });

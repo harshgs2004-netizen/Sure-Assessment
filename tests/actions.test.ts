@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { generateActions } from "../lib/actions/generate";
 import { rankActions } from "../lib/actions/rank";
 import { simulatePayment } from "../lib/actions/simulate";
+import { utilisationImpact } from "../lib/actions/impact";
 import { templatePlan } from "../lib/actions/template";
 import { loadPersonas } from "../lib/personas";
 import { runRules } from "../lib/rules";
@@ -18,6 +19,11 @@ function responseMap(report: Report, ruleIds: string[], response: Finding["userR
 }
 
 describe("action candidates and ranking", () => {
+  it("uses multiple graduated utilisation tiers when a paydown crosses them", () => {
+    expect(utilisationImpact(85, 29)).toEqual([17, 38]);
+    expect(utilisationImpact(49, 9)).toEqual([8, 20]);
+  });
+
   it("ranks the first expected action for each persona", () => {
     expect(rankActions(personas.rohan)[0].type).toBe("PAYDOWN");
     expect(rankActions(personas.rohan)[0].accountId).toBe("rohan-card-a");
@@ -61,7 +67,7 @@ describe("action candidates and ranking", () => {
     expect(plan[1].timeframe).toContain("After the previous card step");
   });
 
-  it("includes overdue payments in the same monthly budget sequence", () => {
+  it("keeps overdue payments due now and out of the monthly budget sequence", () => {
     const overdueLoan = {
       ...personas.rohan.accounts.find((account) => account.type !== "CREDIT_CARD")!,
       id: "budget-overdue-loan",
@@ -71,9 +77,9 @@ describe("action candidates and ranking", () => {
     const actions = rankActions(report, 5000);
     const overdue = actions.find((action) => action.type === "CLEAR_OVERDUE");
     const cardPaydown = actions.find((action) => action.type === "PAYDOWN" && action.accountId);
-    expect(overdue?.params.monthsNeeded).toBe(2);
-    expect(cardPaydown?.params.startMonth).toBe(3);
-    expect(templatePlan([overdue!], report).plan[0].steps[1]).toContain("₹5,000 per month for 2 months");
+    expect(overdue?.params.monthsNeeded).toBeUndefined();
+    expect(cardPaydown?.params.startMonth).toBe(1);
+    expect(templatePlan([overdue!], report).plan[0].steps[1]).toContain("overdue amount now");
   });
 
   it("does not attach interest savings when no band changes", () => {

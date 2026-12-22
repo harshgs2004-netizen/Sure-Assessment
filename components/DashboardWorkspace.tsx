@@ -18,6 +18,7 @@ import { SectionNav } from "./SectionNav";
 import { Simulator } from "./Simulator";
 import { SiteFooter, SiteHeader } from "./SiteChrome";
 import { DisputeModal, RepriceModal } from "./DraftModals";
+import { ChatPanel } from "./ChatPanel";
 
 export function DashboardWorkspace({ analysis }: { analysis: ReportAnalysis }) {
   const [responses, setResponses] = useState<Record<string, Finding["userResponse"]>>(
@@ -137,12 +138,12 @@ export function DashboardWorkspace({ analysis }: { analysis: ReportAnalysis }) {
 
   return (
     <div className="min-h-screen bg-surface-soft">
-      <SiteHeader source={`Sample profile: ${analysis.report.profile.name.replace(" (sample)", "")}`} />
+      <SiteHeader source={analysis.report.source === "pdf" ? "Uploaded credit report" : "Credit report review"} />
       <main className="mx-auto max-w-[1200px] px-5 py-6 sm:px-8 sm:py-8">
         {!warningsDismissed && analysis.report.parseWarnings?.length ? <section aria-label="Report parsing notes" className="mb-5 rounded-card border border-attention bg-attention-soft p-4"><div className="flex items-start justify-between gap-4"><div><h2 className="font-semibold text-ink-950">Review estimated or missing fields</h2><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink-700">{analysis.report.parseWarnings.map((warning, index) => <li key={`${index}-${warning}`}>{warning}</li>)}</ul></div><button type="button" onClick={() => setWarningsDismissed(true)} className="rounded-control px-2 py-1 text-sm font-medium text-brand">Dismiss</button></div></section> : null}
         {analysis.report.source === "pdf" && reportAgeDays > 90 ? <p className="mb-5 rounded-control bg-attention-soft p-3 text-sm text-ink-700">This report is more than 90 days old. A newer report may reflect a different credit profile.</p> : null}
         <div className="mb-5 flex items-center justify-between gap-3">
-          <a href="/start" className="text-sm font-medium text-brand">← All sample profiles</a>
+          <a href="/start#cibil-guide" className="text-sm font-medium text-brand">← Get a CIBIL report</a>
           <div className="flex items-center gap-4"><a href="#snapshot" className="inline-flex items-center gap-1 text-xs text-ink-600"><ArrowUp size={14} aria-hidden="true" /> Back to top</a>{analysis.report.source === "pdf" ? <button type="button" onClick={async () => { if (!window.confirm("Delete this uploaded report and its saved progress?")) return; const response = await fetch(`/api/reports/${encodeURIComponent(analysis.report._id)}`, { method: "DELETE" }); if (response.ok) window.location.assign("/start"); }} className="text-xs font-medium text-attention">Delete report</button> : null}</div>
         </div>
         <div className="grid gap-6 lg:grid-cols-[210px_minmax(0,1fr)]">
@@ -162,6 +163,7 @@ export function DashboardWorkspace({ analysis }: { analysis: ReportAnalysis }) {
       {disputeFinding ? <DisputeModal report={analysis.report} finding={disputeFinding} reportId={analysis.report._id.replace(/^persona-/, "")} onClose={() => setDisputeFinding(undefined)} onMarkedSent={(id) => updateStatus(id, "done")} /> : null}
       {repriceOpen ? <RepriceModal report={analysis.report} reportId={analysis.report._id.replace(/^persona-/, "")} onClose={() => setRepriceOpen(false)} /> : null}
       <SiteFooter />
+      <ChatPanel reportId={analysis.report._id.replace(/^persona-/, "")} />
     </div>
   );
 }

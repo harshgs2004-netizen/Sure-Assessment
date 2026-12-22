@@ -166,7 +166,7 @@ function parseAccounts(text: string, reportDate: string, warnings: string[]): Ac
       accountNumberMasked: accountReference(rawAccountRef, index + 1),
     };
   });
-  if (accounts.length === 0) warnings.push("No account sections were identified. Review the report or try a sample profile.");
+  if (accounts.length === 0) warnings.push("No account sections were identified. Review the uploaded report or try another text-based credit report PDF.");
   return accounts;
 }
 

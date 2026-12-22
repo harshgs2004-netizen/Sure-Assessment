@@ -42,7 +42,8 @@ function priorityFor(report: Report, action: Draft): number {
 }
 
 function withMonthlySurplus(action: Draft, surplus?: number, startMonth = 1): Draft {
-  if ((action.type !== "PAYDOWN" && action.type !== "CLEAR_OVERDUE") || surplus === undefined) return action;
+  // Overdues are due now and cannot be represented as a future budget plan.
+  if (action.type !== "PAYDOWN" || surplus === undefined) return action;
   if (surplus <= 0) throw new RangeError("Monthly surplus must be a positive amount.");
   const amount = Number(action.params.payNeeded ?? action.params.totalNeeded ?? action.params.overdueAmount ?? 0);
   const schedule: number[] = [];
@@ -102,7 +103,7 @@ export function rankActions(
   let nextBudgetMonth = 1;
   const ranked = ordered.map((action) => {
       const updated = withMonthlySurplus(action, monthlySurplus, nextBudgetMonth);
-      if ((updated.type === "PAYDOWN" || updated.type === "CLEAR_OVERDUE") && typeof updated.params.monthsNeeded === "number") {
+      if (updated.type === "PAYDOWN" && typeof updated.params.monthsNeeded === "number") {
         nextBudgetMonth += updated.params.monthsNeeded;
       }
       const { priority = 0, ...details } = action;

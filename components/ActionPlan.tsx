@@ -59,7 +59,7 @@ export function ActionPlan({ analysis, actions, onStatusChange, wording, budgetD
   const doneCount = actions.filter((action) => action.status === "done").length;
   return (
     <section id="plan" className="scroll-mt-8">
-      <SectionHeading eyebrow="Your plan" title="What to do next" description={items.length ? analysis.report.source === "pdf" ? "A ranked plan built from your report and the optional details you provide." : "A short, ranked list built from the data in this sample report." : "No priority actions were identified from the information provided."} />
+      <SectionHeading eyebrow="Your plan" title="What to do next" description={items.length ? "A ranked plan built from your report and the optional details you provide." : "No priority actions were identified from the information provided."} />
       {items.length ? <p className="mb-4 text-sm text-ink-600">{doneCount} of {actions.length} complete</p> : null}
       <form onSubmit={(event) => { event.preventDefault(); onSaveBudget(); }} className="mb-4 rounded-card border border-line bg-white p-4 sm:p-5">
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">

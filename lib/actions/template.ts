@@ -45,22 +45,12 @@ export function templatePlan(actions: Action[], report: Report): TemplatePlan {
     switch (action.type) {
       case "CLEAR_OVERDUE": {
         const due = Number(action.params.overdueAmount ?? account?.overdueAmount ?? 0);
-        const monthlyPlan = paymentSchedule(action);
-        const monthsNeeded = typeof action.params.monthsNeeded === "number" ? action.params.monthsNeeded : undefined;
-        const startMonth = typeof action.params.startMonth === "number" ? action.params.startMonth : 1;
-        const paymentInstruction = monthlyPlan && monthsNeeded
-          ? `Set aside about ${formatInr(monthlyPlan[0] ?? 0)} per month for ${monthsNeeded} ${monthsNeeded === 1 ? "month" : "months"} toward the overdue amount.`
-          : `Pay or arrange the ${formatInr(due)} overdue amount if it is correct.`;
         return {
           actionId: action.id,
           title: `Address the overdue amount on ${label}`,
           why: `The report shows ${formatInr(due)} overdue on this account.`,
-          steps: ["Check the amount and due date with the lender.", paymentInstruction, "Keep the receipt or payment confirmation."],
-          timeframe: monthsNeeded
-            ? startMonth > 1
-              ? `After the previous payment step; about ${monthsNeeded} months starting around month ${startMonth}`
-              : `About ${monthsNeeded} ${monthsNeeded === 1 ? "month" : "months"}; confirm due dates with the lender`
-            : "As soon as practical",
+          steps: ["Check the amount and due date with the lender.", `Pay or arrange the ${formatInr(due)} overdue amount now if it is correct.`, "Keep the receipt or payment confirmation."],
+          timeframe: "Now; confirm due dates with the lender",
         };
       }
       case "AUTOPAY":

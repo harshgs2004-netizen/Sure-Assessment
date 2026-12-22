@@ -1,12 +1,23 @@
 import type { Account, Finding } from "../schema";
 
 export function utilisationImpact(beforePct: number, afterPct: number): [number, number] {
-  const before = beforePct / 100;
-  const after = afterPct / 100;
-  if (before > 0.7 && after < 0.3) return [25, 45];
-  if (before > 0.5 && after < 0.3) return [15, 30];
-  if (before > 0.3 && after < 0.3) return [5, 15];
-  return [0, 5];
+  // Estimate impact by the utilisation bands crossed, rather than treating
+  // 30% as the only meaningful threshold. The ranges are deliberately broad
+  // and remain estimates, not bureau score calculations.
+  const bands = [90, 70, 50, 30, 10, 0];
+  const impactByBand: [number, number][] = [[7, 13], [6, 13], [6, 13], [5, 12], [3, 8], [0, 0]];
+  const beforeBand = bands.findIndex((threshold) => beforePct >= threshold);
+  const afterBand = bands.findIndex((threshold) => afterPct >= threshold);
+  if (afterPct >= beforePct || beforeBand < 0 || afterBand < 0) return [0, 5];
+  const first = beforeBand;
+  const last = afterBand;
+  let low = 0;
+  let high = 0;
+  for (let index = first; index < last; index += 1) {
+    low += impactByBand[index][0];
+    high += impactByBand[index][1];
+  }
+  return [low, high];
 }
 
 export function scoreImpactForFinding(finding: Finding): [number, number] {

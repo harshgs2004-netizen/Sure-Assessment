@@ -34,7 +34,8 @@ describe("persisted dashboard progress routes", () => {
     const response = await deleteReport(new Request("http://local", { method: "DELETE" }), { params: Promise.resolve({ id: "uploaded-1" }) });
     expect(response.status).toBe(200);
     expect(deleteOneMock).toHaveBeenCalledWith({ _id: "uploaded-1" });
-    expect(deleteManyMock).toHaveBeenCalledTimes(3);
+    expect(deleteManyMock).toHaveBeenCalledTimes(4);
+    expect(deleteManyMock).toHaveBeenCalledWith({ reportId: "uploaded-1" });
     expect(updateOneMock).toHaveBeenCalledWith({ reportIds: "uploaded-1" }, { $pull: { reportIds: { $eq: "uploaded-1" } } });
   });
 });

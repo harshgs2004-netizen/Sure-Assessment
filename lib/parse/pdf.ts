@@ -22,7 +22,7 @@ export async function extractPdfText(bytes: Uint8Array): Promise<{ text: string;
     }
     const result = await parser.getText();
     const text = result.text.trim();
-    if (!text) throw new PdfInputError("EMPTY_PDF", "We could not read any text. Try a text-based PDF or choose a sample profile.");
+    if (!text) throw new PdfInputError("EMPTY_PDF", "We could not read any text. Try a text-based PDF credit report.");
     return { text, pages: info.total };
   } catch (error) {
     if (error instanceof PdfInputError) throw error;
