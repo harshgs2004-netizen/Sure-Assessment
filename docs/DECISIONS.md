@@ -16,6 +16,8 @@
 - Use Next.js Webpack mode for development and production builds on this Windows workspace. Turbopack cannot create the junction it needs while tracing pnpm's MongoDB package link, so the default build fails with an access-denied error.
 - Keep Google's fixed credit knowledge reference at the start of every Gemini prompt. Gemini 2.5 handles implicit prompt-prefix caching automatically; the short reference is below the explicit cache size floor, so a separate provider cache object would add setup without caching this content. Generated plan and issue output still use the app's SHA-256 MongoDB cache.
 - Stream a deterministic plan immediately, followed by a complete validated Gemini plan if available. The model response is buffered and validated server-side before any model-authored wording is sent to the browser.
+- Treat the optional monthly debt-reduction amount as one shared budget. Schedule overdue and card payments sequentially in their deterministic priority order, and leave the plan budget-free when the user has not supplied an amount. This avoids implying that the same monthly surplus can fund several accounts at once.
+- Keep plan evidence and payment schedules deterministic in the interface even when Gemini supplies alternate wording. Use the report date, account balance, limit, masked account suffix, and observed payment facts to show why each step appears.
 - Use `gemini-3.5-flash-lite` as the fast and strong default after live validation: the supplied key returned 404 for `gemini-2.5-flash` and generated text successfully with `gemini-3.5-flash-lite`.
 
 ## Phase 7

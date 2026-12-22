@@ -41,11 +41,10 @@ function priorityFor(report: Report, action: Draft): number {
   );
 }
 
-function withMonthlySurplus(action: Draft, surplus?: number): Draft {
-  if (action.type !== "PAYDOWN" || surplus === undefined) return action;
+function withMonthlySurplus(action: Draft, surplus?: number, startMonth = 1): Draft {
+  if ((action.type !== "PAYDOWN" && action.type !== "CLEAR_OVERDUE") || surplus === undefined) return action;
   if (surplus <= 0) throw new RangeError("Monthly surplus must be a positive amount.");
-  const amount = Number(action.params.payNeeded ?? action.params.totalNeeded ?? 0);
-  if (amount <= surplus) return action;
+  const amount = Number(action.params.payNeeded ?? action.params.totalNeeded ?? action.params.overdueAmount ?? 0);
   const schedule: number[] = [];
   let remaining = amount;
   while (remaining > 0) {
@@ -55,7 +54,7 @@ function withMonthlySurplus(action: Draft, surplus?: number): Draft {
   }
   return {
     ...action,
-    params: { ...action.params, monthsNeeded: schedule.length, monthlyPlan: JSON.stringify(schedule) },
+    params: { ...action.params, startMonth, monthsNeeded: Math.max(1, schedule.length), monthlyPlan: JSON.stringify(schedule.length ? schedule : [0]) },
   };
 }
 
@@ -90,20 +89,24 @@ export function rankActions(
   monthlySurplus?: number,
   findingResponses: Record<string, import("../schema").Finding["userResponse"]> = {},
 ): Action[] {
-  const ranked = removeConflicts(generateActions(report, monthlySurplus, findingResponses))
+  const ordered = removeConflicts(generateActions(report, monthlySurplus, findingResponses))
     .map((action) => {
-      const updated = withMonthlySurplus(action, monthlySurplus);
-      return { ...updated, priority: priorityFor(report, updated) };
+      return { ...action, priority: priorityFor(report, action) };
     })
     .sort((left, right) => {
       if (left.type === "CLEAR_OVERDUE" && right.type !== "CLEAR_OVERDUE") return -1;
       if (right.type === "CLEAR_OVERDUE" && left.type !== "CLEAR_OVERDUE") return 1;
       return right.priority! - left.priority! || tieBreak(right) - tieBreak(left) || left.id.localeCompare(right.id);
     })
-    .slice(0, 5)
-    .map((action) => {
+    .slice(0, 5);
+  let nextBudgetMonth = 1;
+  const ranked = ordered.map((action) => {
+      const updated = withMonthlySurplus(action, monthlySurplus, nextBudgetMonth);
+      if ((updated.type === "PAYDOWN" || updated.type === "CLEAR_OVERDUE") && typeof updated.params.monthsNeeded === "number") {
+        nextBudgetMonth += updated.params.monthsNeeded;
+      }
       const { priority = 0, ...details } = action;
-      return { ...details, priority, rupeeImpact: rupeeImpactFor(report, action) } as Action;
+      return { ...details, ...updated, priority, rupeeImpact: rupeeImpactFor(report, updated) } as Action;
     });
   return ranked;
 }

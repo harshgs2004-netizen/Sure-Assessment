@@ -28,14 +28,18 @@ export function DashboardWorkspace({ analysis }: { analysis: ReportAnalysis }) {
   const [disputeFinding, setDisputeFinding] = useState<Finding>();
   const [repriceOpen, setRepriceOpen] = useState(false);
   const [warningsDismissed, setWarningsDismissed] = useState(false);
+  const [monthlySurplus, setMonthlySurplus] = useState(analysis.report.profile.monthlySurplus ?? 0);
+  const [budgetDraft, setBudgetDraft] = useState(analysis.report.profile.monthlySurplus && analysis.report.profile.monthlySurplus > 0 ? analysis.report.profile.monthlySurplus.toString() : "");
+  const [budgetSaving, setBudgetSaving] = useState(false);
+  const [budgetError, setBudgetError] = useState<string>();
   const [statuses, setStatuses] = useState<Record<string, Action["status"]>>(
     Object.fromEntries(analysis.actions.map((action) => [action.id, action.status])),
   );
   const actions = useMemo(() =>
-    rankActions(analysis.report, analysis.report.profile.monthlySurplus, responses).map((action) => ({
+    rankActions(analysis.report, monthlySurplus > 0 ? monthlySurplus : undefined, responses).map((action) => ({
       ...action,
       status: statuses[action.id] ?? "todo",
-    })), [analysis.report, responses, statuses]);
+    })), [analysis.report, monthlySurplus, responses, statuses]);
   const showReprice = actions.some((action) => action.type === "REPRICE_REQUEST");
   const reportAgeDays = Math.floor((Date.now() - new Date(`${analysis.report.reportDate}T00:00:00Z`).getTime()) / 86400000);
 
@@ -45,7 +49,7 @@ export function DashboardWorkspace({ analysis }: { analysis: ReportAnalysis }) {
     const planRequest = fetch("/api/plan", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reportId, monthlySurplus: analysis.report.profile.monthlySurplus }),
+      body: JSON.stringify({ reportId, ...(monthlySurplus > 0 ? { monthlySurplus } : {}) }),
     }).then(async (response) => {
       if (!response.ok || !response.body) throw new Error("Plan wording unavailable");
       const reader = response.body.getReader();
@@ -82,7 +86,32 @@ export function DashboardWorkspace({ analysis }: { analysis: ReportAnalysis }) {
       // The deterministic dashboard remains usable when model wording is unavailable.
     });
     return () => { current = false; };
-  }, [analysis.report._id]);
+  }, [analysis.report._id, monthlySurplus]);
+
+  async function saveBudget() {
+    const value = budgetDraft.trim() === "" ? 0 : Number(budgetDraft);
+    if (!Number.isFinite(value) || value < 0) {
+      setBudgetError("Enter a valid monthly amount of ₹0 or more.");
+      return;
+    }
+    setBudgetError(undefined);
+    setBudgetSaving(true);
+    try {
+      if (analysis.report.source === "pdf") {
+        const response = await fetch("/api/report", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reportId: analysis.report._id, profile: { monthlySurplus: value } }),
+        });
+        if (!response.ok) throw new Error("We could not save this budget. Try again.");
+      }
+      setMonthlySurplus(value);
+    } catch (error) {
+      setBudgetError(error instanceof Error ? error.message : "We could not save this budget. Try again.");
+    } finally {
+      setBudgetSaving(false);
+    }
+  }
 
   function updateStatus(id: string, status: Action["status"]) {
     setStatuses((current) => ({ ...current, [id]: status }));
@@ -120,7 +149,7 @@ export function DashboardWorkspace({ analysis }: { analysis: ReportAnalysis }) {
           <SectionNav showReprice={showReprice} />
           <div className="min-w-0 space-y-10 sm:space-y-12">
             <div><ScoreSnapshot analysis={{ ...analysis, actions }} /><FactorStrip factors={analysis.factors} /></div>
-            <ActionPlan analysis={analysis} actions={actions} onStatusChange={updateStatus} wording={aiPlan} />
+            <ActionPlan analysis={analysis} actions={actions} onStatusChange={updateStatus} wording={aiPlan} budgetDraft={budgetDraft} onBudgetDraftChange={(value) => { setBudgetDraft(value); setBudgetError(undefined); }} onSaveBudget={() => { void saveBudget(); }} budgetSaving={budgetSaving} budgetError={budgetError} />
             <LoanValueCard finance={analysis.finance} report={analysis.report} />
             <FindingsList findings={analysis.findings} responses={responses} onResponse={(id, response) => { void respond(id, response); }} onStartDispute={setDisputeFinding} suspectedIssues={aiIssues?.suspected_issues} />
             <Simulator report={analysis.report} />

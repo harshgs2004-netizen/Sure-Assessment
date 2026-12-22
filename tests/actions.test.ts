@@ -50,6 +50,32 @@ describe("action candidates and ranking", () => {
     expect(monthlyPlan.every((payment) => payment <= 5000)).toBe(true);
   });
 
+  it("schedules multiple card paydowns sequentially within one shared monthly budget", () => {
+    const actions = rankActions(personas.rohan, 5000).filter((action) => action.type === "PAYDOWN" && action.accountId);
+    expect(actions.length).toBeGreaterThanOrEqual(2);
+    for (let index = 1; index < actions.length; index += 1) {
+      expect(actions[index].params.startMonth).toBe(Number(actions[index - 1].params.startMonth) + Number(actions[index - 1].params.monthsNeeded));
+    }
+    const plan = templatePlan(actions, personas.rohan).plan;
+    expect(plan[0].steps[0]).toContain("per month");
+    expect(plan[1].timeframe).toContain("After the previous card step");
+  });
+
+  it("includes overdue payments in the same monthly budget sequence", () => {
+    const overdueLoan = {
+      ...personas.rohan.accounts.find((account) => account.type !== "CREDIT_CARD")!,
+      id: "budget-overdue-loan",
+      overdueAmount: 10000,
+    };
+    const report = { ...personas.rohan, accounts: [...personas.rohan.accounts, overdueLoan] };
+    const actions = rankActions(report, 5000);
+    const overdue = actions.find((action) => action.type === "CLEAR_OVERDUE");
+    const cardPaydown = actions.find((action) => action.type === "PAYDOWN" && action.accountId);
+    expect(overdue?.params.monthsNeeded).toBe(2);
+    expect(cardPaydown?.params.startMonth).toBe(3);
+    expect(templatePlan([overdue!], report).plan[0].steps[1]).toContain("₹5,000 per month for 2 months");
+  });
+
   it("does not attach interest savings when no band changes", () => {
     const actions = rankActions(personas.arjun);
     expect(actions.find((action) => action.type === "PAUSE_ENQUIRIES")?.rupeeImpact).toBeUndefined();
