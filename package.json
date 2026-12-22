@@ -11,18 +11,18 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
-    "@napi-rs/canvas": "0.1.80",
     "@google/genai": "latest",
     "lucide-react": "latest",
     "mongodb": "latest",
     "next": "latest",
-    "pdf-parse": "latest",
+    "pdf-parse": "1.1.1",
     "react": "latest",
     "react-dom": "latest",
     "recharts": "latest",
     "zod": "latest"
   },
   "devDependencies": {
+    "@types/pdf-parse": "1.1.5",
     "@types/node": "latest",
     "@types/react": "latest",
     "@types/react-dom": "latest",
